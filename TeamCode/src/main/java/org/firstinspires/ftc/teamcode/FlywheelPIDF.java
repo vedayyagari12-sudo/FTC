@@ -17,7 +17,8 @@ import com.qualcomm.robotcore.util.Range;
  * Two things keep the gains valid as the battery drains and while the flywheel spins up:
  *   - kF is scaled by FLYWHEEL_NOMINAL_VOLTS / battery volts (only when built with a VoltageSensor). Measure K with
  *     Flywheel Tuner Data, which reports K already converted to the nominal voltage.
- *   - The integral only builds while the error is inside FLYWHEEL_I_BAND_RPM, so spin-up cannot wind it up.
+ *   - The integral only changes while the error is inside FLYWHEEL_I_BAND_RPM (frozen outside), so spin-up cannot wind it up
+ *     and a ball dip does not erase it.
  *
  * Tuning: set kP/kI/kD to 0, raise kF until the flywheel gets close to the target, then add kP until it settles
  * quickly, then a little kD or kI only if you need them.
@@ -80,8 +81,9 @@ public class FlywheelPIDF {
         double derivative = 0;
         if (dt > 0) {
             double limit = kI > 0 ? 1.0 / kI : 0; // keep kI * integral inside the power range (anti-windup)
-            if (Math.abs(error) > FLYWHEEL_I_BAND_RPM) integral = 0; // far from target (spin-up, ball dip): P and F only
-            else integral = Range.clip(integral + error * dt, -limit, limit);
+            // Far from target (spin-up, ball dip): freeze the integral. Zeroing it lost the held power after a ball and
+            // left the speed about 85 RPM low for over a second (test 3 log 2026-12-12).
+            if (Math.abs(error) <= FLYWHEEL_I_BAND_RPM) integral = Range.clip(integral + error * dt, -limit, limit);
             derivative = (error - lastError) / dt;
         } else {
             integral = 0;

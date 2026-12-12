@@ -80,7 +80,7 @@ public class RobotConfig {
     // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
     // shows K already converted to this voltage, so change it only if you change how you measure.
     public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;
-    // The integral only builds when the RPM error is smaller than this (keeps spin-up from winding it up).
+    // The integral only changes when the RPM error is smaller than this (frozen outside: no spin-up windup, kept through a ball dip).
     public static final double FLYWHEEL_I_BAND_RPM = 300;
     public static final double FLYWHEEL_MAX_RPM = 6000; // TODO confirm: free speed of the flywheel motor (6000 for a bare goBILDA 5203)
     // STALE for the new wheel: the {32, 2700} row was tested on the old flywheel. Re-test it (Turret Test or Red TeleOp at 45%).
