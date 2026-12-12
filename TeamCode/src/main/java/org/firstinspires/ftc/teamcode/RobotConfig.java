@@ -66,14 +66,14 @@ public class RobotConfig {
     public static final double REV_MIN_MS     = 800;
     public static final double REV_TIMEOUT_MS = 3000;
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
-    // STALE: these were measured on the OLD flywheel. The 72 mm compliant wheel with a counter wheel has different inertia
-    // (tau), speed (K) and ball dip, so run Flywheel Tuner Data (test 1, then test 3) and paste the "Suggested gains" it shows.
-    // Retuned 2026-11-28 for the fixed undershooter, from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s.
-    // These gains imply K = 1 / kF = about 5495 RPM at full power and tau = about 2.0 s (spin-up is slower than the
-    // turret-era flywheel). Rerun Flywheel Tuner Data and the tuner after any flywheel change.
-    // (Nov 25, turret-era flywheel: P 0.00135, I 0.0000833, D 0, F 0.00019 from K 5261 RPM, tau 0.81 s.)
-    public static final double FLYWHEEL_P = 0.00346, FLYWHEEL_I = 0.0000865, FLYWHEEL_D = 0;
-    public static final double FLYWHEEL_F = 0.000182;
+    // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
+    // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
+    // Gains from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s: kF = 1/K, kP = (tau/lambda - 1)/K,
+    // kI = kP/(20 tau). Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
+    // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
+    //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)
+    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0000659, FLYWHEEL_D = 0;
+    public static final double FLYWHEEL_F = 0.000214;
     // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
     // shows K already converted to this voltage, so change it only if you change how you measure.
     public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;
