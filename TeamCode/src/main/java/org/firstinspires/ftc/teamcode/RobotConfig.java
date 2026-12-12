@@ -68,11 +68,14 @@ public class RobotConfig {
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
     // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
     // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
-    // Gains from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s: kF = 1/K, kP = (tau/lambda - 1)/K,
-    // kI = kP/(20 tau). Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
+    // Gains from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s: kF = 1/K, kP = (tau/lambda - 1)/K.
+    // kI: the tuner's kP/(20 tau) = 0.0000659 was too slow on the robot (test 3 logs 2026-12-12: the speed sat 50 to 90 RPM
+    // under the target for 10+ s, because kF alone is about 0.04 power short at 2100 RPM). 0.0004 (integral time about
+    // 0.85 s) closes that gap in under 2 s in a simulation of the measured plant, with no overshoot.
+    // Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
     // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
     //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)
-    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0000659, FLYWHEEL_D = 0;
+    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0004, FLYWHEEL_D = 0;
     public static final double FLYWHEEL_F = 0.000214;
     // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
     // shows K already converted to this voltage, so change it only if you change how you measure.
