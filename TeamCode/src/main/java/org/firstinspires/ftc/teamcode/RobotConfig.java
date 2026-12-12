@@ -56,7 +56,7 @@ public class RobotConfig {
     public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
 
     /* ===================== FLYWHEEL ===================== */
-    public static final double FLYWHEEL_DIRECTION     = -1.0;  // the flywheel shoots with NEGATIVE power on this robot
+    public static final double FLYWHEEL_DIRECTION     = 1.0;   // 2026-12-12: the new 72 mm wheel spun backwards with -1.0 (REVERSE). -1.0 = reverse the motor again
     // Flywheel (2026-12-12): goBILDA 72 mm, 15A durometer compliant wheel, belt-driven 1:1 from the motor, so wheel RPM =
     // motor RPM and the encoder ticks per wheel turn = ticks per motor-shaft turn. A counter wheel spins against the ball
     // to cut backspin; no extra motor is in the config, so it is assumed to ride the same belt (its drag is in K and tau).
