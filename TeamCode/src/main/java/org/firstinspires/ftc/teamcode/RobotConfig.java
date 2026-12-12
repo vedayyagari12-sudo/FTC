@@ -52,7 +52,7 @@ public class RobotConfig {
     public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; the old servo turret, only Turrettest still asks for it
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
-    public static final double INTAKE_MOTOR_POWER = 1.0;   // same as Turrettest, which was flipped to this on the robot
+    public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
     public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
 
     /* ===================== FLYWHEEL ===================== */
