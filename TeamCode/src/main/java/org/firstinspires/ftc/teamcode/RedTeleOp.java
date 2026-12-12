@@ -4,10 +4,8 @@ import static org.firstinspires.ftc.teamcode.RobotConfig.*;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -31,7 +29,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 RIGHT TRIGGER : hold ALL the way down = feeding motor + intake on (shoot)
  *   Gamepad 2 LEFT BUMPER   : hold = run the intake and feeding motor BACKWARDS (clear a jam; wins over shooting)
  *   Gamepad 2 LEFT TRIGGER  : hold = lower the flower ramp to the floor, let go = raise it (see FlowerRamp.java)
- *   Gamepad 2 right stick X : turn the turret by hand (right = clockwise). Moving it switches auto-aim off.
+ *   Gamepad 2 right stick X : turn the turret by hand (needs TURRET_TICKS_PER_DEG, see TurretAim.java) (right = clockwise). Moving it switches auto-aim off.
  *   Gamepad 2 Y             : turret AUTO-AIM ON / OFF (toggle). Aims at the CELL from the Pinpoint pose, clamped to +-90 degrees.
  *   Gamepad 2 X             : turret back to its starting position (straight ahead), auto-aim off
  *   Gamepad 2 BACK          : stop everything: flywheel, intake, auto-aim off
@@ -51,11 +49,10 @@ public class RedTeleOp extends OpMode {
 
     /* ---------------- HARDWARE ---------------- */
     DcMotor IntakeMotor; // drive wheels are driven by Pedro 3's Follower (see loop())
-    CRServo IntakeServo;
     DcMotorEx flywheel;
     DcMotor feedingMotor;
     FlowerRamp ramp;
-    Servo turretServo;
+    DcMotorEx turretMotor;
     Follower follower;
     FlywheelPIDF flywheelPID; // same controller as Turret Test; gains FLYWHEEL_P/I/D/F in RobotConfig
 
@@ -78,7 +75,6 @@ public class RedTeleOp extends OpMode {
     @Override
     public void init() {
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
-        IntakeServo  = hardwareMap.get(CRServo.class, INTAKE_SERVO_NAME);
         IntakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         stopIntake();
@@ -97,9 +93,14 @@ public class RedTeleOp extends OpMode {
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
 
-        // Turret starts straight ahead (its starting position) and may turn TURRET_LIMIT_DEG to each side.
-        turretServo = hardwareMap.get(Servo.class, TURRET_SERVO_NAME);
-        turretServo.setPosition(TurretAim.TURRET_CENTER);
+        // Turret: the encoder is zeroed here, so the turret must sit straight ahead (its starting position) at INIT.
+        // It may turn TURRET_LIMIT_DEG to each side. Needs TurretAim.TURRET_TICKS_PER_DEG (0 = not calibrated, motor stays off).
+        turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
+        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        turretMotor.setTargetPosition(0);
+        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        turretMotor.setPower(0);
 
         ramp = new FlowerRamp(hardwareMap); // does not move the servo until the first lower()
 
@@ -162,7 +163,10 @@ public class RedTeleOp extends OpMode {
             turretDeg = aim.turretDeg; // already clamped to the limit
         }
         turretDeg = Range.clip(turretDeg, -TurretAim.TURRET_LIMIT_DEG, TurretAim.TURRET_LIMIT_DEG);
-        turretServo.setPosition(TurretAim.TURRET_CENTER + TurretAim.TURRET_SIGN * turretDeg / TurretAim.TURRET_RANGE_DEG);
+        if (TurretAim.TURRET_TICKS_PER_DEG > 0) {
+            turretMotor.setTargetPosition((int) Math.round(TurretAim.TURRET_MOTOR_SIGN * turretDeg * TurretAim.TURRET_TICKS_PER_DEG));
+            turretMotor.setPower(TurretAim.TURRET_MOTOR_POWER);
+        }
 
         /* -------- FLYWHEEL (gamepad2 A toggles, D-pad sets speed) -------- */
         if (!gamepad2.a) flywheelToggleReady = true;
@@ -211,8 +215,12 @@ public class RedTeleOp extends OpMode {
         ramp.update();
 
         /* -------- TELEMETRY -------- */
-        telemetry.addData("Turret", "%.0f deg (limit +-%.0f)  %s%s", turretDeg, TurretAim.TURRET_LIMIT_DEG,
-                turretAuto ? "AUTO-AIM" : "manual", turretAuto && aim.outOfRange ? "  OUT OF RANGE: turn the robot" : "");
+        if (TurretAim.TURRET_TICKS_PER_DEG > 0) {
+            telemetry.addData("Turret", "%.0f deg (limit +-%.0f)  %s%s", turretDeg, TurretAim.TURRET_LIMIT_DEG,
+                    turretAuto ? "AUTO-AIM" : "manual", turretAuto && aim.outOfRange ? "  OUT OF RANGE: turn the robot" : "");
+        } else {
+            telemetry.addData("Turret", "NOT CALIBRATED: set TURRET_TICKS_PER_DEG in TurretAim.java. Encoder now %d ticks", turretMotor.getCurrentPosition());
+        }
         telemetry.addData("Flywheel", flywheelOn ? "ON" : "OFF");
         telemetry.addData("Flywheel speed", "%d%% = %.0f RPM target, %.0f actual%s", flywheelPercent, targetRpm, currentRpm,
                 atSpeed ? "  AT SPEED" : "");
@@ -228,23 +236,21 @@ public class RedTeleOp extends OpMode {
     /* ---------------- INTAKE HELPERS ---------------- */
     private void runIntake() {
         IntakeMotor.setPower(INTAKE_MOTOR_POWER);
-        IntakeServo.setPower(INTAKE_SERVO_POWER);
     }
 
     private void runIntakeReverse() {
         IntakeMotor.setPower(-INTAKE_MOTOR_POWER);
-        IntakeServo.setPower(-INTAKE_SERVO_POWER);
     }
 
     private void stopIntake() {
         IntakeMotor.setPower(0);
-        IntakeServo.setPower(0);
     }
 
     @Override
     public void stop() {
         stopIntake();
         if (feedingMotor != null) feedingMotor.setPower(0);
+        if (turretMotor != null) turretMotor.setPower(0);
         if (flywheel != null) flywheel.setPower(0);
         if (follower != null) { follower.stop(); follower.update(); } // zeroes the drive motors
     }

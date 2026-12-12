@@ -44,16 +44,15 @@ public class RobotConfig {
     public static final String FRONT_RIGHT_NAME   = "FrontRight";
     public static final String BACK_LEFT_NAME     = "BackLeft";
     public static final String BACK_RIGHT_NAME    = "BackRight";
-    public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 0
-    public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 1
-    public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 2
-    public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME)
-    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; turret removed, only Turrettest still asks for it
-    public static final String INTAKE_SERVO_NAME  = "Intakeservo";   // Control Hub servo 0, continuous rotation (capital I)
+    public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 2
+    public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 3
+    public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 1
+    public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; RedTeleOp turns the turret with it (encoder, see TurretAim)
+    public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
+    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; the old servo turret, only Turrettest still asks for it
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
     public static final double INTAKE_MOTOR_POWER = 1.0;   // same as Turrettest, which was flipped to this on the robot
-    public static final double INTAKE_SERVO_POWER = -1.0;  // from IntakeTeleOp's servo-fix PR; flip if it pushes balls out
     public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
 
     /* ===================== FLYWHEEL ===================== */

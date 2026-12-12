@@ -4,7 +4,6 @@ import static org.firstinspires.ftc.teamcode.RobotConfig.*;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 @TeleOp(name = "IntakeTeleOp")
@@ -13,7 +12,6 @@ public class IntakeTeleOp extends OpMode {
     /* ---------------- HARDWARE ---------------- */
     DcMotor FrontLeftWheel, FrontRightWheel, BackLeftWheel, BackRightWheel;
     DcMotor IntakeMotor, FeedingMotor;
-    CRServo IntakeServo;
 
     /* Names, powers and TURN_SCALE are in RobotConfig.java. */
 
@@ -30,7 +28,6 @@ public class IntakeTeleOp extends OpMode {
         BackRightWheel  = hardwareMap.dcMotor.get(BACK_RIGHT_NAME);
 
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
-        IntakeServo  = hardwareMap.get(CRServo.class, INTAKE_SERVO_NAME);
         FeedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
 
         BackLeftWheel.setDirection(DcMotor.Direction.REVERSE);
@@ -91,12 +88,10 @@ public class IntakeTeleOp extends OpMode {
     /* ---------------- HELPERS ---------------- */
     private void runIntake() {
         IntakeMotor.setPower(INTAKE_MOTOR_POWER);
-        IntakeServo.setPower(INTAKE_SERVO_POWER);
     }
 
     private void stopIntake() {
         IntakeMotor.setPower(0);
-        IntakeServo.setPower(0);
     }
 
     @Override

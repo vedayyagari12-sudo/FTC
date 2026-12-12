@@ -8,7 +8,6 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -77,7 +76,6 @@ public class CloseBlueAlliance1 extends OpMode {
     private double targetRpm; // SHOT_TABLE RPM for the distance from the shooting spot to the CELL
     private double shotDistanceIn;
     private DcMotor intakeMotor;
-    private CRServo intakeServo;
     private DcMotor feedingMotor;
     private TurretAim.Result aim; // latest distance to the CELL, shown in telemetry
 
@@ -114,8 +112,6 @@ public class CloseBlueAlliance1 extends OpMode {
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setPower(0);
-        intakeServo = hardwareMap.get(CRServo.class, INTAKE_SERVO_NAME);
-        intakeServo.setPower(0);
         feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
         feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -176,7 +172,6 @@ public class CloseBlueAlliance1 extends OpMode {
                     } else if (step == 1) {
                         // At the flower: intake on, move left then forward while intaking.
                         intakeMotor.setPower(INTAKE_MOTOR_POWER);
-                        intakeServo.setPower(INTAKE_SERVO_POWER);
                         ramp.lower();
                         intakeTimer.reset();
                         followRobotRelative(0, FLOWER_LEFT_IN, P2_END_DEG); // forward 0, left 2
@@ -217,7 +212,6 @@ public class CloseBlueAlliance1 extends OpMode {
                 // Keep intaking until INTAKE_MS total has passed since the intake turned on.
                 if (intakeTimer.milliseconds() >= INTAKE_MS) {
                     intakeMotor.setPower(0);
-                    intakeServo.setPower(0);
                     ramp.raise();
                     step = 2;
                     follower.follow(paths[2]);
@@ -281,7 +275,6 @@ public class CloseBlueAlliance1 extends OpMode {
         }
         if (flywheel != null) flywheel.setPower(0);
         if (intakeMotor != null) intakeMotor.setPower(0);
-        if (intakeServo != null) intakeServo.setPower(0);
         if (feedingMotor != null) feedingMotor.setPower(0);
     }
 }

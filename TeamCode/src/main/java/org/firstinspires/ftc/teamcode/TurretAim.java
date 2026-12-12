@@ -38,6 +38,15 @@ public class TurretAim {
     // Turrettest's comment suggests the opposite, so test on the robot and flip to -1.0 if the turret turns the wrong way.
     static final double TURRET_SIGN      = 1.0;
 
+    /* ---------------- TURRET MOTOR ("turretmotor", Expansion Hub motor 0; RedTeleOp) ---------------- */
+    // The turret is turned by a motor with an encoder now. Its angle is measured from where it sits when the OpMode
+    // starts (straight ahead), so start every match with the turret centered. Limit is TURRET_LIMIT_DEG each side.
+    // 0 = not calibrated: RedTeleOp leaves the motor off and shows the raw encoder ticks. Calibrate: turn the turret by
+    // hand to a known angle (90 degrees is easy), read the ticks, and set TURRET_TICKS_PER_DEG = ticks / degrees.
+    static final double TURRET_TICKS_PER_DEG = 0;
+    static final double TURRET_MOTOR_SIGN    = 1.0; // +1: positive encoder ticks = counter-clockwise (left). Flip to -1.0 if it goes the wrong way.
+    static final double TURRET_MOTOR_POWER   = 0.6; // max power while RUN_TO_POSITION chases the target; lower it if the turret slams the limit
+
     public static class Result {
         public boolean targetFar;    // false = audience CELL, true = far CELL
         public double targetX, targetY;
