@@ -105,7 +105,7 @@ public class CloseRedAlliance1 extends OpMode {
         flywheel.setDirection(FLYWHEEL_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheel.setPower(0);
-        flywheelPID = new FlywheelPIDF(flywheel);
+        flywheelPID = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
         ramp = new FlowerRamp(hardwareMap); // does not move the servo until the first lower()
         // Pedro drives to the shooting spot by odometry; rev to the RPM for that spot's distance to the CELL.
         shotDistanceIn = TurretAim.aim(P1_X, P1_Y, Math.toRadians(P1_END_DEG), ALLIANCE).distanceIn;

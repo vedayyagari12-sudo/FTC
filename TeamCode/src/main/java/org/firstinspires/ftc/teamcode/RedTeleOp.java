@@ -7,23 +7,34 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.Range;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
- * Red TeleOp - drive, intake and a fixed shooter (no turret), with the same flywheel controls as Turret Test.
- * BlueTeleOp extends this class; only the HIVE used for the distance readout differs.
+ * Red TeleOp - drive, intake, flywheel and the turret (90 degrees left and right of its starting position).
+ * BlueTeleOp extends this class; only the HIVE the turret aims at differs.
  *
  * CONTROLS
  *   Gamepad 1 left stick    : drive (forward / strafe)
  *   Gamepad 1 right stick   : turn
+ *   Gamepad 1 LEFT BUMPER   : hold = slow drive and turn (SLOW_DRIVE_SCALE) for lining up
+ *   Gamepad 1 Y             : set the odometry heading to the TeleOp start heading (point the robot like at the start, then press)
+ *   Gamepad 1 X             : set the odometry pose to the TeleOp start pose (robot back on its start spot)
  *   Gamepad 2 A             : flywheel ON / OFF (toggle)
  *   Gamepad 2 D-pad up/down : flywheel speed +5% / -5% (percent of FLYWHEEL_MAX_RPM, held by FlywheelPIDF)
  *   Gamepad 2 D-pad right/left: flywheel speed +1% / -1%
+ *   Gamepad 2 RIGHT BUMPER  : set the flywheel speed from the shot table for the current distance to the CELL
  *   Gamepad 2 B             : intake ON / OFF (toggle)
  *   Gamepad 2 RIGHT TRIGGER : hold ALL the way down = feeding motor + intake on (shoot)
+ *   Gamepad 2 LEFT BUMPER   : hold = run the intake and feeding motor BACKWARDS (clear a jam; wins over shooting)
  *   Gamepad 2 LEFT TRIGGER  : hold = lower the flower ramp to the floor, let go = raise it (see FlowerRamp.java)
+ *   Gamepad 2 right stick X : turn the turret by hand (right = clockwise). Moving it switches auto-aim off.
+ *   Gamepad 2 Y             : turret AUTO-AIM ON / OFF (toggle). Aims at the CELL from the Pinpoint pose, clamped to +-90 degrees.
+ *   Gamepad 2 X             : turret back to its starting position (straight ahead), auto-aim off
+ *   Gamepad 2 BACK          : stop everything: flywheel, intake, auto-aim off
  *
  * Odometry still runs: telemetry shows the robot pose and its distance to the CELL for checking against a tape.
  * Hardware names, powers, PIDF gains and the start pose are in RobotConfig.java.
@@ -36,6 +47,7 @@ public class RedTeleOp extends OpMode {
     static final int SMALL_STEP_PERCENT = 1;
     static final int BIG_STEP_PERCENT = 5;
     static final double TRIGGER_THRESHOLD = 0.9; // right trigger must be pushed (almost) ALL the way down
+    static final double TURRET_STICK_DEG_PER_SEC = 90; // full right-stick push moves the turret this fast
 
     /* ---------------- HARDWARE ---------------- */
     DcMotor IntakeMotor; // drive wheels are driven by Pedro 3's Follower (see loop())
@@ -43,6 +55,7 @@ public class RedTeleOp extends OpMode {
     DcMotorEx flywheel;
     DcMotor feedingMotor;
     FlowerRamp ramp;
+    Servo turretServo;
     Follower follower;
     FlywheelPIDF flywheelPID; // same controller as Turret Test; gains FLYWHEEL_P/I/D/F in RobotConfig
 
@@ -56,6 +69,10 @@ public class RedTeleOp extends OpMode {
     boolean flywheelToggleReady = true;
     int flywheelPercent = START_PERCENT;
     boolean dpadReady = true;
+    double turretDeg = 0;          // turret angle from straight ahead, counter-clockwise positive, within +-TURRET_LIMIT_DEG
+    boolean turretAuto = false;
+    boolean autoToggleReady = true;
+    double lastRuntime = 0;
 
     /* ---------------- INIT ---------------- */
     @Override
@@ -73,12 +90,16 @@ public class RedTeleOp extends OpMode {
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheel.setPower(0);
-        flywheelPID = new FlywheelPIDF(flywheel);
+        flywheelPID = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
 
         feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
         feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
+
+        // Turret starts straight ahead (its starting position) and may turn TURRET_LIMIT_DEG to each side.
+        turretServo = hardwareMap.get(Servo.class, TURRET_SERVO_NAME);
+        turretServo.setPosition(TurretAim.TURRET_CENTER);
 
         ramp = new FlowerRamp(hardwareMap); // does not move the servo until the first lower()
 
@@ -92,7 +113,7 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Start pose", "%s: x %.1f  y %.1f  heading %.0f deg", fromAuto ? "from auto" : "default start",
                 start.x(), start.y(), Math.toDegrees(start.heading()));
 
-        telemetry.addLine((alliance() == TurretAim.RED ? "Red" : "Blue") + " TeleOp initialized. GP2: A flywheel, D-pad speed, B intake, RT shoot.");
+        telemetry.addLine((alliance() == TurretAim.RED ? "Red" : "Blue") + " TeleOp initialized. GP2: A flywheel, D-pad speed, B intake, RT shoot, R-stick turret, Y auto-aim, X center, LB reverse, BACK stop.");
         telemetry.update();
     }
 
@@ -104,11 +125,44 @@ public class RedTeleOp extends OpMode {
         double y  = -gamepad1.left_stick_y;
         double x  =  gamepad1.left_stick_x;
         double rx =  gamepad1.right_stick_x * TURN_SCALE;
+        double slow = gamepad1.left_bumper ? SLOW_DRIVE_SCALE : 1.0;
 
         // Pedro 3: positive strafe = LEFT and positive turn = counter-clockwise, so the stick
         // axes are inverted. follower.update() applies these powers.
-        follower.manual(y, -x, -rx);
+        follower.manual(y * slow, -x * slow, -rx * slow);
         follower.update();
+
+        // Odometry resets (gamepad1): Y keeps x and y and fixes the heading, X puts the robot back on its start spot.
+        if (gamepad1.y) {
+            Pose p = follower.pose();
+            follower.setPose(new Pose(p.x(), p.y(), Math.toRadians(TELEOP_START_HEADING_DEG)));
+        }
+        if (gamepad1.x) follower.setPose(new Pose(TELEOP_START_X, TELEOP_START_Y, Math.toRadians(TELEOP_START_HEADING_DEG)));
+
+        Pose pose = follower.pose();
+        TurretAim.Result aim = TurretAim.aim(pose.x(), pose.y(), pose.heading(), alliance());
+
+        /* -------- TURRET (gamepad2 right stick = by hand, Y = auto-aim, X = center) -------- */
+        double now = getRuntime();
+        double dt = Math.min(now - lastRuntime, 0.1); // seconds; capped so a long first loop does not jump the turret
+        lastRuntime = now;
+        if (!gamepad2.y) autoToggleReady = true;
+        if (gamepad2.y && autoToggleReady) {
+            turretAuto = !turretAuto;
+            autoToggleReady = false;
+        }
+        double stick = Math.abs(gamepad2.right_stick_x) > STICK_DEADZONE ? gamepad2.right_stick_x : 0;
+        if (gamepad2.x) {
+            turretDeg = 0;
+            turretAuto = false;
+        } else if (stick != 0) {
+            turretAuto = false;
+            turretDeg -= stick * TURRET_STICK_DEG_PER_SEC * dt; // stick right = clockwise = negative angle
+        } else if (turretAuto) {
+            turretDeg = aim.turretDeg; // already clamped to the limit
+        }
+        turretDeg = Range.clip(turretDeg, -TurretAim.TURRET_LIMIT_DEG, TurretAim.TURRET_LIMIT_DEG);
+        turretServo.setPosition(TurretAim.TURRET_CENTER + TurretAim.TURRET_SIGN * turretDeg / TurretAim.TURRET_RANGE_DEG);
 
         /* -------- FLYWHEEL (gamepad2 A toggles, D-pad sets speed) -------- */
         if (!gamepad2.a) flywheelToggleReady = true;
@@ -125,6 +179,9 @@ public class RedTeleOp extends OpMode {
             flywheelPercent = Math.max(0, Math.min(100, flywheelPercent + step));
             dpadReady = false;
         }
+        if (gamepad2.right_bumper) { // snap to the shot table RPM for this distance
+            flywheelPercent = (int) Math.round(Range.clip(shotRpm(aim.distanceIn) / FLYWHEEL_MAX_RPM * 100, 0, 100));
+        }
         double targetRpm = flywheelPercent / 100.0 * FLYWHEEL_MAX_RPM;
         double currentRpm = flywheelPID.rpm();
         flywheel.setPower(flywheelPID.pidf(flywheelOn ? targetRpm : 0));
@@ -138,16 +195,24 @@ public class RedTeleOp extends OpMode {
         }
         // Same as Turret Test: trigger all the way down runs the feeding motor AND the intake.
         boolean feeding = gamepad2.right_trigger > TRIGGER_THRESHOLD;
-        feedingMotor.setPower(feeding ? FEED_POWER : 0);
-        if (intakeOn || feeding) runIntake(); else stopIntake();
+        boolean reverse = gamepad2.left_bumper; // unjam: everything backwards while held
+        feedingMotor.setPower(reverse ? -FEED_POWER : feeding ? FEED_POWER : 0);
+        if (reverse) runIntakeReverse(); else if (intakeOn || feeding) runIntake(); else stopIntake();
+
+        /* -------- STOP EVERYTHING (gamepad2 BACK) -------- */
+        if (gamepad2.back) {
+            flywheelOn = false;
+            intakeOn = false;
+            turretAuto = false;
+        }
 
         /* -------- FLOWER RAMP (gamepad2 left trigger: hold = down, let go = up) -------- */
         if (gamepad2.left_trigger > FlowerRamp.TRIGGER) ramp.lower(); else ramp.raise();
         ramp.update();
 
         /* -------- TELEMETRY -------- */
-        Pose pose = follower.pose();
-        TurretAim.Result aim = TurretAim.aim(pose.x(), pose.y(), pose.heading(), alliance());
+        telemetry.addData("Turret", "%.0f deg (limit +-%.0f)  %s%s", turretDeg, TurretAim.TURRET_LIMIT_DEG,
+                turretAuto ? "AUTO-AIM" : "manual", turretAuto && aim.outOfRange ? "  OUT OF RANGE: turn the robot" : "");
         telemetry.addData("Flywheel", flywheelOn ? "ON" : "OFF");
         telemetry.addData("Flywheel speed", "%d%% = %.0f RPM target, %.0f actual%s", flywheelPercent, targetRpm, currentRpm,
                 atSpeed ? "  AT SPEED" : "");
@@ -164,6 +229,11 @@ public class RedTeleOp extends OpMode {
     private void runIntake() {
         IntakeMotor.setPower(INTAKE_MOTOR_POWER);
         IntakeServo.setPower(INTAKE_SERVO_POWER);
+    }
+
+    private void runIntakeReverse() {
+        IntakeMotor.setPower(-INTAKE_MOTOR_POWER);
+        IntakeServo.setPower(-INTAKE_SERVO_POWER);
     }
 
     private void stopIntake() {

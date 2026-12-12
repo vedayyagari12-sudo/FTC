@@ -7,6 +7,8 @@ package org.firstinspires.ftc.teamcode;
  * Frame = Pedro Pathing 3: origin bottom-left, inches, audience wall y = 0, red wall x = 0, blue wall x = 144,
  * heading counter-clockwise from +x (the same numbers the autos already use).
  *
+ * Turret limit: 90 degrees left and right of its starting position (straight ahead).
+ *
  * The HIVE sits in the middle of the field (pivot at 72, 72). Each alliance's HIVE has a CELL at the audience end
  * and one at the far end. The robot aims at the CELL on the half of the field it is standing on:
  * y < 72 -> audience CELL, otherwise far CELL (the same rule as the Desmos simulation).
@@ -20,8 +22,9 @@ public class TurretAim {
     static final double CELL_Z   = 58.3;   // CELL opening center height in inches (derived - measure your field)
 
     /* ---------------- ROBOT (PLACEHOLDERS - measure on the robot) ---------------- */
-    // Turret removed for now (2026-11-25): the "pivot" is the fixed flywheel shaft, so SHAFT_AHEAD_IN stays 0.
-    static final double PIVOT_FORWARD_IN = -5.5; // measured: flywheel shaft about 5.5 in BEHIND the robot center (negative = behind)
+    // Turret is back (2026-12-12). These were measured for the turret-less robot (pivot = flywheel shaft), so
+    // re-measure: PIVOT_* = turret axis from the robot center, SHAFT_AHEAD_IN = flywheel shaft ahead of that axis.
+    static final double PIVOT_FORWARD_IN = -5.5; // TODO re-measure: turret axis about 5.5 in BEHIND the robot center (negative = behind)
     static final double PIVOT_LEFT_IN    = 0;    // assumed centered side to side (negative = right); measure to confirm
     static final double SHOOTER_Z_IN     = 12; // TODO: height the ball leaves the shooter
     // The team measures shot distances from the flywheel shaft, so distanceIn is from the shaft too.
@@ -30,7 +33,7 @@ public class TurretAim {
     /* ---------------- TURRET SERVO (standard positional Servo, not continuous; Turrettest uses these too) ---------------- */
     static final double TURRET_CENTER    = 0.5;   // servo position that points the way the robot faces
     static final double TURRET_RANGE_DEG = 300.0; // TODO confirm: degrees of turret per full servo travel (goBILDA 2000 series = 300)
-    static final double TURRET_LIMIT_DEG = 135.0; // turret can go this far to each side: 270 degrees of turning in total
+    static final double TURRET_LIMIT_DEG = 90.0;  // turret can go this far to each side of its starting position: 180 degrees in total
     // +1: a LEFT (counter-clockwise) turn = higher servo position (what RedTeleOp assumes).
     // Turrettest's comment suggests the opposite, so test on the robot and flip to -1.0 if the turret turns the wrong way.
     static final double TURRET_SIGN      = 1.0;
@@ -87,7 +90,7 @@ public class TurretAim {
         r = aim(57, 113, Math.toRadians(270), RED);                   // Far Red shooting spot, robot already faces the HIVE
         check(r.targetFar && !r.outOfRange, "far red in range");
         r = aim(60, 20, Math.toRadians(-90), RED);                    // facing away from the HIVE: needs about 180, so it clamps
-        check(r.outOfRange && near(Math.abs(r.turretDeg), 135, 1e-9), "clamp");
+        check(r.outOfRange && near(Math.abs(r.turretDeg), 90, 1e-9), "clamp");
         r = aim(61, 34, Math.toRadians(90), RED, true);               // forced far CELL from the lower half
         check(r.targetFar && near(r.targetY, 88.5, 1e-9), "forced target");
         check(near(wrap180(190), -170, 1e-9) && near(wrap180(-180), -180, 1e-9), "wrap");

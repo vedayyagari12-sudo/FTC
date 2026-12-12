@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import static org.firstinspires.ftc.teamcode.RobotConfig.*;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.Range;
 
 /**
@@ -13,6 +14,11 @@ import com.qualcomm.robotcore.util.Range;
  * The target is just a number you pass in: the Turret Test passes the D-pad speed, and later odometry can pass
  * the RPM looked up from the distance to the CELL (see SHOT_TABLE in RobotConfig).
  *
+ * Two things keep the gains valid as the battery drains and while the flywheel spins up:
+ *   - kF is scaled by FLYWHEEL_NOMINAL_VOLTS / battery volts (only when built with a VoltageSensor). Measure K with
+ *     Flywheel Tuner Data, which reports K already converted to the nominal voltage.
+ *   - The integral only builds while the error is inside FLYWHEEL_I_BAND_RPM, so spin-up cannot wind it up.
+ *
  * Tuning: set kP/kI/kD to 0, raise kF until the flywheel gets close to the target, then add kP until it settles
  * quickly, then a little kD or kI only if you need them.
  */
@@ -20,12 +26,32 @@ public class FlywheelPIDF {
     public double kP = FLYWHEEL_P, kI = FLYWHEEL_I, kD = FLYWHEEL_D, kF = FLYWHEEL_F;
 
     private final DcMotorEx motor;
+    private final VoltageSensor battery; // null = no voltage compensation
+    private double volts = FLYWHEEL_NOMINAL_VOLTS, vScale = 1;
+    private long lastVoltNanos;
     private double integral, lastError;
     private long lastNanos;
     private boolean running;
 
     public FlywheelPIDF(DcMotorEx motor) {
+        this(motor, null);
+    }
+
+    /** Same, with kF scaled to the battery voltage. Pass hardwareMap.voltageSensor.iterator().next(). */
+    public FlywheelPIDF(DcMotorEx motor, VoltageSensor battery) {
         this.motor = motor;
+        this.battery = battery;
+    }
+
+    /** Battery volts, read at most every 100 ms (each read is a hub transaction). Nominal if there is no sensor. */
+    public double volts() {
+        long now = System.nanoTime();
+        if (battery != null && now - lastVoltNanos > 100_000_000L) {
+            lastVoltNanos = now;
+            double v = battery.getVoltage();
+            if (v > 5) volts = v; // ignore a bad read
+        }
+        return volts;
     }
 
     /** Current flywheel speed in RPM. */
@@ -42,6 +68,7 @@ public class FlywheelPIDF {
         long now = System.nanoTime();
         double dt = running ? (now - lastNanos) / 1e9 : 0;
         lastNanos = now;
+        vScale = battery == null ? 1 : FLYWHEEL_NOMINAL_VOLTS / Range.clip(volts(), 9, 14.5);
         double power = calculate(targetRpm, rpm(), dt);
         running = true;
         return power;
@@ -53,12 +80,13 @@ public class FlywheelPIDF {
         double derivative = 0;
         if (dt > 0) {
             double limit = kI > 0 ? 1.0 / kI : 0; // keep kI * integral inside the power range (anti-windup)
-            integral = Range.clip(integral + error * dt, -limit, limit);
+            if (Math.abs(error) > FLYWHEEL_I_BAND_RPM) integral = 0; // far from target (spin-up, ball dip): P and F only
+            else integral = Range.clip(integral + error * dt, -limit, limit);
             derivative = (error - lastError) / dt;
         } else {
             integral = 0;
         }
         lastError = error;
-        return Range.clip(kF * targetRpm + kP * error + kI * integral + kD * derivative, 0, 1);
+        return Range.clip(kF * vScale * targetRpm + kP * error + kI * integral + kD * derivative, 0, 1);
     }
 }
