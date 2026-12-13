@@ -39,13 +39,17 @@ public class FlowerRamp {
     public static final String SERVO_NAME  = "rampServo";   // Expansion Hub servo 0
     public static final String SERVO2_NAME = "rampServo2";  // Control Hub servo 0 (runs the opposite way)
     // Swapped 2026-12-12: with the two mirrored servos the old numbers ran backwards (hold = up, let go = down).
-    public static final double DOWN_POS   = 0.0;   // on the floor (hold left trigger)
+    public static final double DOWN_POS   = 0.45;  // on the floor (hold left trigger): telemetry read ~0.45 where the ramp touches the ground. Keep DOWN_EXTRA_DEG at 20 or this number moves.
     // Extra travel past the old floor. The up position stays exactly where it was (1666 us) and the old down position is unchanged;
     // the floor just goes DOWN_EXTRA_DEG further. goBILDA servo: 500-2500 us = 300 degrees (set SERVO_RANGE_DEG to match your servo).
     public static final double DOWN_EXTRA_DEG = 20.0;   // how many degrees further down than before. Bigger = goes down more. 0 = old floor
     public static final double SERVO_RANGE_DEG = 300.0; // full travel of the servo for 500-2500 us
     public static final int    DOWN_EXTRA_US  = (int) Math.round(DOWN_EXTRA_DEG * 2000.0 / SERVO_RANGE_DEG); // about 133 us
-    private static final double UP_US = 1666.0;          // old up position (0.583 of 500-2500)
+    // Where the ramp rests when the trigger is let go. It must be where the ramp really sits at the start of a match, otherwise the
+    // first press jumps it to this spot. UP_EXTRA_DEG = how many degrees HIGHER than the old up spot (1666 us). Raise it until the
+    // ramp comes back to the starting position; lower it if it goes higher than the start.
+    public static final double UP_EXTRA_DEG = 40.0;
+    private static final double UP_US = 1666.0 + UP_EXTRA_DEG * 2000.0 / SERVO_RANGE_DEG;
     public static final double UP_POS     = (UP_US - (500 - DOWN_EXTRA_US)) / (2000.0 + DOWN_EXTRA_US); // default up position, where it rests when the trigger is let go
     // Both servos get the same command every loop, so a faster servo just gets there first. SPEED is how fast that command
     // moves; if it is slower than BOTH servos can physically turn, they stay together the whole way. Lower it if one still leads.
