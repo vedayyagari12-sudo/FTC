@@ -20,7 +20,7 @@ What every part of this repo does, and how the turret aiming fits into the autos
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All of the team's robot code. Everything below is in here unless noted. |
 | `.../Close*Alliance1.java`, `.../Far*Alliance1.java` | The four full autos: close and far start, red and blue alliance. They drive, shoot, pick up balls and now aim the turret. |
 | `.../Close*AlliancePark.java`, `.../Far*AlliancePark.java` | The four "dead autos": only drive to the parking zone. No shooter, no intake, no turret. |
-| `.../RedTeleOp.java` | The main driver-controlled program (red side): Pedro drive, intake, turret auto-aim through `TurretAim` from the Pinpoint pose (no camera), flywheel from a shot table, feeding motor on the right trigger. |
+| `.../RedTeleOp.java` | The main driver-controlled program (red side): Pedro drive, intake, turret motor on the gamepad 2 right stick (0.2 power, up to 180 degrees each side), backspin ramp on the gamepad 2 bumpers, flywheel held by `FlywheelPIDF`, feeding motor on the right trigger. |
 | `.../BlueTeleOp.java` | The same TeleOp for the blue alliance: extends `RedTeleOp` and only changes which HIVE the turret aims at. |
 | `.../IntakeTeleOp.java` | Older, simpler TeleOp: drives the wheels directly (no Pedro), intake toggle and a ram/push mechanism. |
 | `.../Turrettest.java` | Bench-test TeleOp: drive, move the turret with a stick, flywheel, intake and feeding motor. Nothing automatic. |
@@ -124,7 +124,7 @@ An earlier TeleOp: mecanum drive written by hand (no Pedro), `B` toggles the int
 
 ### `Turrettest.java` ("Turret Test")
 
-A bench test with no automation. Gamepad 1 drives. Gamepad 2: right stick X turns the turret (position changes while held and holds when released), `A` toggles the flywheel, D-pad up/down switches between 100 percent and -0.6 power, `B` toggles the intake, right trigger (held fully) runs the feeding motor and intake, `X` recenters the turret. The ramp code is commented out. Use this to check the turret's real travel and direction before trusting any auto-aim (see section 8).
+A simplified bench test with no PID. Gamepad 2: `A` toggles the flywheel at raw power, D-pad up/down +-5% and right/left +-1%, `Y` full power, `X` resets the max RPM readout, the bumpers turn `turretmotor` at 0.3 power, `B` toggles the intake, right trigger runs the feeding motor. Use it to check the flywheel's top speed and the turret's direction and ticks.
 
 ## 6. Turret aiming (`TurretAim.java`) and how the autos use it
 
@@ -163,7 +163,7 @@ These must match the Driver Station "Configure Robot" screen exactly. The robot'
 | `intakemotor` | autos, TeleOps | Intake motor, Expansion Hub motor 3 |
 | `feedingmotor` | autos, `Turrettest` | Feeds balls into the flywheel, Expansion Hub motor 1 |
 | `turretmotor` | `RedTeleOp` | Turns the turret (encoder), Expansion Hub motor 0 |
-| `turretServo` | `Turrettest` | Old servo turret, Expansion Hub servo 1 |
+| `turretServo` | `RedTeleOp`, `BlueTeleOp` | Backspin ramp servo, Expansion Hub servo 1 (gamepad 2 bumpers) |
 | `rampServo`, `rampServo2` | `FlowerRamp` | Ramp servos, Expansion Hub servo 0 and Control Hub servo 0 |
 | `turretServo1`, `turretServo2`, `hoodServo`, `intakeservo`, `intakeservo2`, `shootmotor`, `intakeservo3`, `Webcam 1` | nothing now | Old names that are not in the config; the TeleOps were moved to the names above |
 

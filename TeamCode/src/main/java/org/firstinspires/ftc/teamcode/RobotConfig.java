@@ -47,13 +47,28 @@ public class RobotConfig {
     public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 2
     public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 3
     public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 1
-    public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; RedTeleOp turns the turret with it (encoder, see TurretAim)
+    public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; spins the turret (Red/Blue TeleOp, IntakeTeleOp, Turret Test)
     public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
-    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; the old servo turret, only Turrettest still asks for it
+    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; moves the shooting backspin ramp up/down (rollers on it are stationary)
+
+    /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
+    // The turret faces the start (straight ahead) at the beginning of every match: the encoder is zeroed at INIT.
+    public static final double TURRET_MOTOR_POWER    = 0.2;    // turret speed while the stick is pushed
+    public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
+    public static final double TURRET_MAX_DEG        = 180.0;  // max turn each side of the start; at the limit it spins the other way
+    public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). TODO confirm on the robot
+    public static final double TURRET_DIRECTION      = 1.0;    // stick RIGHT must turn the turret clockwise; use -1.0 if it goes the wrong way
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
     public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
     public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
+
+    /* ===================== BACKSPIN RAMP (turretServo, gamepad 2 bumpers) ===================== */
+    public static final double BACKSPIN_START_POS = 0.5;   // TODO measure: where it jumps on the FIRST bumper press (it is not commanded at INIT)
+    public static final double BACKSPIN_MIN_POS   = 0.0;   // TODO measure: lowest safe position
+    public static final double BACKSPIN_MAX_POS   = 1.0;   // TODO measure: highest safe position
+    public static final double BACKSPIN_SPEED     = 0.4;   // servo units per second while a bumper is held
+    public static final double BACKSPIN_UP_SIGN   = 1.0;   // +1 = right bumper raises by INCREASING position; use -1.0 if it moves the wrong way
 
     /* ===================== FLYWHEEL ===================== */
     public static final double FLYWHEEL_DIRECTION     = 1.0;   // 2026-12-12: the new 72 mm wheel spun backwards with -1.0 (REVERSE). -1.0 = reverse the motor again
