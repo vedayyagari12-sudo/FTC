@@ -7,7 +7,11 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.robotcore.util.ReadWriteFile;
 
+import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
+
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,21 +25,28 @@ import java.util.List;
  *   D-pad up/down : power for test 2 (+5% / -5%). Pick the power you shoot with.
  *   B             : test 2, ball dip. Spins at the test 2 power. When telemetry says READY,
  *                   hold RIGHT TRIGGER all the way down to feed one ball.
+ *   Y             : test 3, closed-loop check. Runs FlywheelPIDF (the gains in RobotConfig) at D-pad power x FLYWHEEL_MAX_RPM
+ *                   for PID_SECONDS. Hold RIGHT TRIGGER any time to feed balls and watch the RPM recover.
  *   X             : stop everything
  *
- * Both tests run the flywheel at a fixed power with no PID, which is what the tuner's model needs.
+ * Tests 1 and 2 run the flywheel at a fixed power with no PID, which is what the tuner's model needs.
+ * Test 1 also shows the suggested gains for RobotConfig (same rule as flywheel-pidf-tuner.html, recovery LAMBDA).
+ * Every test is logged to /sdcard/FIRST/flywheel_<time>.csv on the hub (rewritten after each test).
+ * Plug the Mac into the hub's USB-C port and run: bash ~/code/FTC-install/pull-flywheel-logs.sh
  */
 @TeleOp(name = "Flywheel Tuner Data", group = "Test")
 public class FlywheelTunerData extends OpMode {
 
-    static final double SPINUP_SECONDS = 8.0;     // test 1 length, long enough for tau up to about 1.3 s. Raise it if telemetry says RPM was still climbing.
+    static final double SPINUP_SECONDS = 15.0;    // test 1 length, long enough for tau up to about 2.5 s. Raise it if telemetry says RPM was still climbing.
+    static final double PID_SECONDS = 10.0;       // test 3 length
+    static final double LAMBDA = 0.1;             // wanted recovery time in seconds for the suggested gains
     static final double STEADY_SECONDS = 1.0;     // the end of test 1 used for K and noise
     static final double SETTLE_SECONDS = 3.0;     // test 2 waits this long before you may feed a ball
     static final double DIP_WINDOW_SECONDS = 1.0; // test 2 looks for the lowest RPM this long after the trigger
     static final double STOPPED_RPM = 50;         // test 1 only starts below this speed
     static final double TRIGGER_THRESHOLD = 0.9;
 
-    enum State { IDLE, SPINUP, SETTLING, READY, FEEDING }
+    enum State { IDLE, SPINUP, SETTLING, READY, FEEDING, PIDCHECK }
 
     DcMotorEx flywheel;
     DcMotor intakeMotor;
@@ -52,6 +63,12 @@ public class FlywheelTunerData extends OpMode {
     double[] spinup;       // {K, tau, noise, loopMs, stillClimbing 0/1}, null until test 1 runs
     double dipRpm = -1, dipAtRpm;
     double preShotRpm, lowestRpm;
+    double spinupVolts;
+    boolean yReady = true;
+    State lastState = State.IDLE;
+    final String logName = "flywheel_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".csv";
+    final StringBuilder log = new StringBuilder("seconds,test,target_rpm,rpm,power,volts\n");
+    double powerOut, targetOut;
 
     @Override
     public void init() {
@@ -61,7 +78,7 @@ public class FlywheelTunerData extends OpMode {
         // Same as Turret Test: reverse the motor so the shooting direction is positive power and positive RPM.
         flywheel.setDirection(FLYWHEEL_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
         flywheel.setPower(0);
-        flywheelPIDF = new FlywheelPIDF(flywheel);
+        flywheelPIDF = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
 
         intakeMotor = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -87,6 +104,8 @@ public class FlywheelTunerData extends OpMode {
         aReady = !gamepad2.a;
         boolean bPressed = gamepad2.b && bReady;
         bReady = !gamepad2.b;
+        boolean yPressed = gamepad2.y && yReady;
+        yReady = !gamepad2.y;
         boolean dpadHeld = gamepad2.dpad_up || gamepad2.dpad_down;
         if (dpadHeld && dpadReady) shotPower = Range.clip(shotPower + (gamepad2.dpad_up ? 0.05 : -0.05), 0.05, 1.0);
         dpadReady = !dpadHeld;
@@ -107,12 +126,16 @@ public class FlywheelTunerData extends OpMode {
                     }
                 } else if (bPressed) {
                     start(State.SETTLING, now);
+                } else if (yPressed) {
+                    start(State.PIDCHECK, now);
                 }
                 break;
             case SPINUP:
                 samples.add(new double[] {now - stateStart, rpm});
                 if (now - stateStart >= SPINUP_SECONDS) {
                     spinup = analyzeSpinup(samples, STEADY_SECONDS);
+                    spinupVolts = flywheelPIDF.volts();
+                    spinup[0] *= FLYWHEEL_NOMINAL_VOLTS / spinupVolts; // K at the nominal voltage; tau does not depend on the scale
                     message = "Test 1 done. Press B for test 2.";
                     state = State.IDLE;
                 }
@@ -142,24 +165,48 @@ public class FlywheelTunerData extends OpMode {
                     state = State.IDLE;
                 }
                 break;
+            case PIDCHECK:
+                if (now - stateStart >= PID_SECONDS) {
+                    message = "Test 3 done. Pull the log, or press Y to run it again.";
+                    state = State.IDLE;
+                }
+                break;
         }
 
         boolean spinning = state == State.SETTLING || state == State.READY || state == State.FEEDING;
-        flywheel.setPower(state == State.SPINUP ? 1.0 : spinning ? shotPower : 0);
-        boolean feeding = state == State.FEEDING && trigger;
+        targetOut = state == State.PIDCHECK ? shotPower * FLYWHEEL_MAX_RPM : 0;
+        // pidf(0) every other loop keeps FlywheelPIDF reset, so test 3 starts with no old integral.
+        double pidPower = flywheelPIDF.pidf(targetOut);
+        powerOut = state == State.SPINUP ? 1.0 : spinning ? shotPower : state == State.PIDCHECK ? pidPower : 0;
+        flywheel.setPower(powerOut);
+        boolean feeding = (state == State.FEEDING || state == State.PIDCHECK) && trigger;
         feedingMotor.setPower(feeding ? FEED_POWER : 0);
         intakeMotor.setPower(feeding ? INTAKE_MOTOR_POWER : 0);
+
+        /* -------- LOG (every loop while a test runs; written to the hub when it ends) -------- */
+        if (state != State.IDLE) {
+            log.append(String.format(java.util.Locale.US, "%.3f,%s,%.0f,%.0f,%.3f,%.2f\n", now, state, targetOut, rpm, powerOut, flywheelPIDF.volts()));
+        } else if (lastState != State.IDLE) {
+            writeLog();
+        }
+        lastState = state;
 
         /* -------- TELEMETRY -------- */
         telemetry.addData("Step", state == State.READY ? "READY: hold right trigger to feed one ball" : state.toString());
         telemetry.addLine(message);
         telemetry.addData("Flywheel RPM", "%.0f", rpm);
-        telemetry.addData("Test 2 power (D-pad)", "%.0f%%", shotPower * 100);
+        telemetry.addData("Battery", "%.1f V", flywheelPIDF.volts());
+        telemetry.addData("Test 2 power (D-pad)", "%.0f%% (test 3 target %.0f RPM)", shotPower * 100, shotPower * FLYWHEEL_MAX_RPM);
         telemetry.addLine("--- Type these into the tuner page ---");
         if (spinup != null) {
             telemetry.addData("K, RPM at full power", "%.0f", spinup[0]);
             telemetry.addData("tau, seconds", "%.2f", spinup[1]);
             telemetry.addData("Encoder noise, +/-RPM", "%.0f", spinup[2]);
+            telemetry.addData("Battery during test 1", "%.1f V (K above is converted to %.1f V)", spinupVolts, FLYWHEEL_NOMINAL_VOLTS);
+            if (spinup[1] > LAMBDA) {
+                double kP = (spinup[1] / LAMBDA - 1) / spinup[0];
+                telemetry.addData("Suggested gains (RobotConfig)", "P %.5f  I %.7f  D 0  F %.6f", kP, kP / (20 * spinup[1]), 1 / spinup[0]);
+            }
             telemetry.addData("Loop time, ms", "%.0f (this OpMode; Turret Test runs Pedro too and may be slower)", spinup[3]);
             if (spinup[4] > 0) telemetry.addLine("RPM was still climbing at the end: raise SPINUP_SECONDS and rerun test 1.");
         } else {
@@ -218,8 +265,13 @@ public class FlywheelTunerData extends OpMode {
         return new double[] {k, tau, noise, loopMs, climbing ? 1 : 0};
     }
 
+    void writeLog() {
+        ReadWriteFile.writeFile(new File(AppUtil.FIRST_FOLDER, logName), log.toString());
+    }
+
     @Override
     public void stop() {
+        if (log.indexOf("\n") != log.length() - 1) writeLog(); // anything beyond the header
         if (flywheel != null) flywheel.setPower(0);
         if (intakeMotor != null) intakeMotor.setPower(0);
         if (feedingMotor != null) feedingMotor.setPower(0);

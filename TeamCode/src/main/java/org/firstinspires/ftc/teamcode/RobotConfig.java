@@ -7,7 +7,7 @@ import com.pedropathing.math.Pose;
  * TeleOp picks it up. OpModes use these through: import static org.firstinspires.ftc.teamcode.RobotConfig.*;
  *
  * Two other files hold the rest of the robot's settings:
- *   TurretAim.java        - turret servo center / range / 270 degree limit / direction, turret pivot offset,
+ *   TurretAim.java        - turret servo center / range / 90 degree limit each side / direction, turret pivot offset,
  *                           HIVE and CELL positions on the field.
  *   pedro/Constants.java  - drivetrain motor names and directions, Pinpoint pod offsets, tuned follower values
  *                           (AutoTune output is pasted there).
@@ -44,33 +44,46 @@ public class RobotConfig {
     public static final String FRONT_RIGHT_NAME   = "FrontRight";
     public static final String BACK_LEFT_NAME     = "BackLeft";
     public static final String BACK_RIGHT_NAME    = "BackRight";
-    public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 0
-    public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 1
-    public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 2
-    public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME)
-    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; turret removed, only Turrettest still asks for it
-    public static final String INTAKE_SERVO_NAME  = "Intakeservo";   // Control Hub servo 0, continuous rotation (capital I)
+    public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 2
+    public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 3
+    public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 1
+    public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; RedTeleOp turns the turret with it (encoder, see TurretAim)
+    public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
+    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; the old servo turret, only Turrettest still asks for it
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
-    public static final double INTAKE_MOTOR_POWER = 1.0;   // same as Turrettest, which was flipped to this on the robot
-    public static final double INTAKE_SERVO_POWER = -1.0;  // from IntakeTeleOp's servo-fix PR; flip if it pushes balls out
+    public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
     public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
 
     /* ===================== FLYWHEEL ===================== */
-    public static final double FLYWHEEL_DIRECTION     = -1.0;  // the flywheel shoots with NEGATIVE power on this robot
-    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;  // TODO confirm: encoder ticks per flywheel turn (bare goBILDA motor = 28)
+    public static final double FLYWHEEL_DIRECTION     = 1.0;   // 2026-12-12: the new 72 mm wheel spun backwards with -1.0 (REVERSE). -1.0 = reverse the motor again
+    // Flywheel (2026-12-12): goBILDA 72 mm, 15A durometer compliant wheel, belt-driven 1:1 from the motor, so wheel RPM =
+    // motor RPM and the encoder ticks per wheel turn = ticks per motor-shaft turn. A counter wheel spins against the ball
+    // to cut backspin; no extra motor is in the config, so it is assumed to ride the same belt (its drag is in K and tau).
+    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;  // TODO confirm the motor: bare goBILDA 5203 = 28 ticks per turn. A gearbox cartridge changes this AND FLYWHEEL_MAX_RPM
     public static final double FLYWHEEL_RPM_TOLERANCE = 100;   // "at speed" = within this many RPM of the target
     // Autos wait for the flywheel before Path 1: at least REV_MIN_MS, at most REV_TIMEOUT_MS.
     public static final double REV_MIN_MS     = 800;
     public static final double REV_TIMEOUT_MS = 3000;
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
-    // Retuned 2026-11-28 for the fixed undershooter, from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s.
-    // These gains imply K = 1 / kF = about 5495 RPM at full power and tau = about 2.0 s (spin-up is slower than the
-    // turret-era flywheel). Rerun Flywheel Tuner Data and the tuner after any flywheel change.
-    // (Nov 25, turret-era flywheel: P 0.00135, I 0.0000833, D 0, F 0.00019 from K 5261 RPM, tau 0.81 s.)
-    public static final double FLYWHEEL_P = 0.00346, FLYWHEEL_I = 0.0000865, FLYWHEEL_D = 0;
-    public static final double FLYWHEEL_F = 0.000182;
+    // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
+    // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
+    // Gains from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s: kF = 1/K, kP = (tau/lambda - 1)/K.
+    // kI: the tuner's kP/(20 tau) = 0.0000659 was too slow on the robot (test 3 logs 2026-12-12: the speed sat 50 to 90 RPM
+    // under the target for 10+ s, because kF alone is about 0.04 power short at 2100 RPM). 0.0004 (integral time about
+    // 0.85 s) closes that gap in under 2 s in a simulation of the measured plant, with no overshoot.
+    // Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
+    // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
+    //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)
+    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0004, FLYWHEEL_D = 0;
+    public static final double FLYWHEEL_F = 0.000214;
+    // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
+    // shows K already converted to this voltage, so change it only if you change how you measure.
+    public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;
+    // The integral only changes when the RPM error is smaller than this (frozen outside: no spin-up windup, kept through a ball dip).
+    public static final double FLYWHEEL_I_BAND_RPM = 300;
     public static final double FLYWHEEL_MAX_RPM = 6000; // TODO confirm: free speed of the flywheel motor (6000 for a bare goBILDA 5203)
+    // STALE for the new wheel: the {32, 2700} row was tested on the old flywheel. Re-test it (Turret Test or Red TeleOp at 45%).
     // TeleOp shot table: {flat distance from the flywheel shaft to the CELL opening in inches, flywheel RPM,
     // ramp/hood position (unused for now)}. Distances in between are blended; past the first or last row the
     // TeleOp holds that row's RPM. Fill it from shot-table.html (~/Desktop/BioBuzz-Turret).
@@ -95,5 +108,6 @@ public class RobotConfig {
 
     /* ===================== DRIVER CONTROLS ===================== */
     public static final double TURN_SCALE     = 0.6;  // right stick turn speed (1.0 = full)
+    public static final double SLOW_DRIVE_SCALE = 0.4; // gamepad 1 left bumper: drive and turn at this fraction
     public static final double STICK_DEADZONE = 0.1;  // stick movement smaller than this is ignored
 }

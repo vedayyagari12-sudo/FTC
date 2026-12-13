@@ -1,6 +1,6 @@
 # Hardware config: `26season`
 
-The robot configuration that is active on the Driver Station, copied from the "Active Configuration" screen (photos in [`doc/hardware/`](doc/hardware/)). Code must use these names exactly: they are case-sensitive, and a name that isn't in the config makes `hardwareMap.get(...)` throw at INIT.
+The robot configuration that is active on the Driver Station, copied from the "Active Configuration" screen (photos in [`doc/hardware/`](doc/hardware/), taken 2026-12-12). Code must use these names exactly: they are case-sensitive, and a name that isn't in the config makes `hardwareMap.get(...)` throw at INIT.
 
 ## Control Hub
 
@@ -10,17 +10,17 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | Motor | 1 | `BackRight` | goBILDA 5202/3/4 series |
 | Motor | 2 | `FrontLeft` | goBILDA 5202/3/4 series |
 | Motor | 3 | `FrontRight` | goBILDA 5202/3/4 series |
-| Servo | 0 | `Intakeservo` | Continuous Rotation Servo |
-| I2C bus 0 | 0 | `imu` | REV internal IMU (BHI260AP) |
-| I2C bus 1 | 0 | `pinpoint` | goBILDA Pinpoint Odometry Computer |
+| Servo | 0 | `rampServo2` | Servo |
+| I2C bus 2 | 0 | `pinpoint` | goBILDA Pinpoint Odometry Computer |
 
 ## Expansion Hub 2
 
 | Kind | Port | Name | Type |
 |---|---|---|---|
-| Motor | 0 | `flywheel` | goBILDA 5202/3/4 series |
-| Motor | 1 | `intakemotor` | goBILDA 5202/3/4 series |
-| Motor | 2 | `feedingmotor` | goBILDA 5202/3/4 series |
+| Motor | 0 | `turretmotor` | goBILDA 5202/3/4 series |
+| Motor | 1 | `feedingmotor` | goBILDA 5202/3/4 series |
+| Motor | 2 | `flywheel` | goBILDA 5202/3/4 series |
+| Motor | 3 | `intakemotor` | goBILDA 5202/3/4 series |
 | Servo | 0 | `rampServo` | Servo |
 | Servo | 1 | `turretServo` | Servo |
 
@@ -30,25 +30,32 @@ The robot configuration that is active on the Driver Station, copied from the "A
 |---|---|
 | `Webcam` | Webcam, listed in the config but not used: the robot localizes with the Pinpoint odometry and no code opens the camera. |
 
+## Changes from the November config
+
+- Added `turretmotor` (Expansion motor 0) and `rampServo2` (Control Hub servo 0).
+- `Intakeservo` is gone: the intake is the `intakemotor` alone.
+- `feedingmotor` moved to port 1, `flywheel` to port 2, `intakemotor` to port 3 (names are what the code uses, so ports do not matter to it).
+- `pinpoint` is on I2C bus 2. `imu` does not appear in the photos (nothing uses it).
+- `turretServo` is still in the config. Only `Turrettest` asks for it; the TeleOp turret uses `turretmotor`.
+
 ## Who uses what
 
 | Name | Used by |
 |---|---|
 | `FrontLeft`, `FrontRight`, `BackLeft`, `BackRight` | `pedro/Constants.java` (every OpMode that uses Pedro), `IntakeTeleOp` |
 | `pinpoint` | `pedro/Constants.java` |
-| `flywheel` | the four full autos, `Turrettest`, `RedTeleOp` |
-| `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` |
-| `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger) |
-| `turretServo` | the four full autos (`TurretAim`), `Turrettest`, `RedTeleOp` |
-| `Intakeservo` | the four full autos, `RedTeleOp`, `IntakeTeleOp` (runs with `intakemotor`) |
-| `rampServo` | `Turrettest` only, and commented out there. The autos and TeleOps leave it alone until its down/up positions are measured. |
+| `flywheel` | the four full autos, `Turrettest`, `RedTeleOp`, `BlueTeleOp`, `FlywheelTunerData` |
+| `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp`, `FlywheelTunerData` |
+| `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
+| `turretmotor` | `RedTeleOp`, `BlueTeleOp` (encoder position control, needs `TURRET_TICKS_PER_DEG` in `TurretAim.java`) |
+| `turretServo` | `Turrettest` only |
+| `rampServo`, `rampServo2` | `FlowerRamp.java` (both get the same position; the TeleOps and autos use it) |
 | `Webcam` | nothing (no camera is used) |
-| `imu` | nothing yet (heading comes from the Pinpoint) |
 
-Every OpMode in `TeamCode` now asks only for names in this config, and reads them from `RobotConfig.java` (the drive motors and `pinpoint` are also named in `pedro/Constants.java`). The older names (`intakeservo`, `intakeservo2`, `turretServo1`, `turretServo2`, `hoodServo`, `shootmotor`, `intakeservo3`, `Webcam 1`) are gone: the robot has one intake servo, one turret servo, no hood servo (the ramp is the likely replacement) and a feeding motor where the ram used to be.
+Every OpMode in `TeamCode` asks only for names in this config, and reads them from `RobotConfig.java` (the drive motors and `pinpoint` are also named in `pedro/Constants.java`).
 
 ## Photos
 
-![Expansion Hub 2 and the top of the Control Hub](doc/hardware/26season-expansion-hub.png)
+![Expansion Hub 2 and the top of the Control Hub](doc/hardware/26season-expansion-hub-2026-12.jpg)
 
-![Control Hub motors, servo, I2C and webcam](doc/hardware/26season-control-hub.png)
+![Control Hub motors, servo, I2C and webcam](doc/hardware/26season-control-hub-2026-12.jpg)

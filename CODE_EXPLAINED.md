@@ -109,7 +109,7 @@ Each one waits `START_DELAY_MS`, follows one or two Pedro paths to the parking z
 ### `RedTeleOp.java` ("Red TeleOp")
 
 - Drive: `follower.manual(y, -x, -rx)`, field position tracked by Pedro. Turn speed is scaled by 0.6.
-- Intake: gamepad 2 `B` toggles the intake motor and the `Intakeservo` continuous servo.
+- Intake: gamepad 2 `B` toggles the intake motor (the `Intakeservo` was removed from the robot in December).
 - Turret and shooter (`updateTurretAndShooter`): gets the turret angle, servo position and distance from `TurretAim` (same math as the autos) and sets `turretServo`. It picks the "back" (far) or "audience" cell by `TurretAim`'s half-line rule (lower half = audience); gamepad 2 D-pad up forces the far cell, down forces the audience cell, left goes back to automatic. There is no camera or AprilTag code: aim comes from odometry alone.
 - Shot table: `{distance, RPM, hood}` rows, interpolated by distance, plus a flywheel controller from the Pedro `PIDController`. The flywheel is set to `REVERSE` so positive power shoots (the autos use negative power for the same thing). The hood column is unused: the robot has no hood servo, and `rampServo` isn't driven until its positions are measured.
 - Gamepad 2 left bumper switches between automatic aim and manual (right stick turns the turret). Right trigger (past half) runs `feedingmotor` once the shot is ready.
@@ -120,7 +120,7 @@ A few lines: it extends `RedTeleOp` and overrides `alliance()` to return `Turret
 
 ### `IntakeTeleOp.java`
 
-An earlier TeleOp: mecanum drive written by hand (no Pedro), `B` toggles the intake (motor plus `Intakeservo`), holding the right trigger runs `feedingmotor`. The old ram (`shootmotor` plus `intakeservo3`) is gone because the robot no longer has it.
+An earlier TeleOp: mecanum drive written by hand (no Pedro), `B` toggles the intake motor, holding the right trigger runs `feedingmotor`. The old ram (`shootmotor` plus `intakeservo3`) is gone because the robot no longer has it.
 
 ### `Turrettest.java` ("Turret Test")
 
@@ -157,14 +157,14 @@ These must match the Driver Station "Configure Robot" screen exactly. The robot'
 |---|---|---|
 | `FrontLeft`, `BackLeft`, `FrontRight`, `BackRight` | `pedro/Constants.java`, `IntakeTeleOp` | Drive motors, Control Hub motors 0 to 3 |
 | `Webcam` | nothing | In the config but unused: the robot uses odometry, not a camera |
-| `pinpoint` | `pedro/Constants.java` | goBILDA Pinpoint, Control Hub I2C bus 1 |
+| `pinpoint` | `pedro/Constants.java` | goBILDA Pinpoint, Control Hub I2C bus 2 |
 | `imu` | nothing yet | REV internal IMU, Control Hub I2C bus 0 |
-| `flywheel` | autos, `RedTeleOp`, `Turrettest` | Shooter flywheel motor, Expansion Hub motor 0 |
-| `intakemotor` | autos, TeleOps | Intake motor, Expansion Hub motor 1 |
-| `feedingmotor` | autos, `Turrettest` | Feeds balls into the flywheel, Expansion Hub motor 2 |
-| `Intakeservo` | autos | Intake CR servo, Control Hub servo 0. Capital I |
-| `turretServo` | autos, `Turrettest` | Single turret servo, Expansion Hub servo 1. Confirmed in the config |
-| `rampServo` | `Turrettest` (commented out) | Ramp servo, Expansion Hub servo 0. Not driven by the autos yet |
+| `flywheel` | autos, `RedTeleOp`, `Turrettest` | Shooter flywheel motor, Expansion Hub motor 2 |
+| `intakemotor` | autos, TeleOps | Intake motor, Expansion Hub motor 3 |
+| `feedingmotor` | autos, `Turrettest` | Feeds balls into the flywheel, Expansion Hub motor 1 |
+| `turretmotor` | `RedTeleOp` | Turns the turret (encoder), Expansion Hub motor 0 |
+| `turretServo` | `Turrettest` | Old servo turret, Expansion Hub servo 1 |
+| `rampServo`, `rampServo2` | `FlowerRamp` | Ramp servos, Expansion Hub servo 0 and Control Hub servo 0 |
 | `turretServo1`, `turretServo2`, `hoodServo`, `intakeservo`, `intakeservo2`, `shootmotor`, `intakeservo3`, `Webcam 1` | nothing now | Old names that are not in the config; the TeleOps were moved to the names above |
 
 ## 8. Places where the code disagrees with itself (confirm on the robot)

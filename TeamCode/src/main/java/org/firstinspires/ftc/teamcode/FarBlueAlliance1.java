@@ -8,7 +8,6 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -74,7 +73,6 @@ public class FarBlueAlliance1 extends OpMode {
     private double targetRpm; // SHOT_TABLE RPM for the distance from the shooting spot to the CELL
     private double shotDistanceIn;
     private DcMotor intakeMotor;
-    private CRServo intakeServo;
     private DcMotor feedingMotor;
     private TurretAim.Result aim; // latest distance to the CELL, shown in telemetry
     private Path[] paths;
@@ -98,7 +96,7 @@ public class FarBlueAlliance1 extends OpMode {
         flywheel.setDirection(FLYWHEEL_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheel.setPower(0);
-        flywheelPID = new FlywheelPIDF(flywheel);
+        flywheelPID = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
         ramp = new FlowerRamp(hardwareMap); // does not move the servo until the first lower()
         // Pedro drives to the shooting spot by odometry; rev to the RPM for that spot's distance to the CELL.
         shotDistanceIn = TurretAim.aim(P1_X, P1_Y, Math.toRadians(P1_HEADING_DEG), ALLIANCE).distanceIn;
@@ -107,8 +105,6 @@ public class FarBlueAlliance1 extends OpMode {
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setPower(0);
-        intakeServo = hardwareMap.get(CRServo.class, INTAKE_SERVO_NAME);
-        intakeServo.setPower(0);
         feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
         feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -240,7 +236,6 @@ public class FarBlueAlliance1 extends OpMode {
         switch (pathIndex) {
             case 1: // intake
                 intakeMotor.setPower(INTAKE_MOTOR_POWER);
-                intakeServo.setPower(INTAKE_SERVO_POWER);
                 ramp.lower();
                 break;
             case 0:
@@ -260,7 +255,6 @@ public class FarBlueAlliance1 extends OpMode {
                 break;
             case 1:
                 intakeMotor.setPower(0);
-                intakeServo.setPower(0);
                 ramp.raise();
                 break;
             case 2: // second shot finished
@@ -279,7 +273,6 @@ public class FarBlueAlliance1 extends OpMode {
         }
         if (flywheel != null) flywheel.setPower(0);
         if (intakeMotor != null) intakeMotor.setPower(0);
-        if (intakeServo != null) intakeServo.setPower(0);
         if (feedingMotor != null) feedingMotor.setPower(0);
     }
 }

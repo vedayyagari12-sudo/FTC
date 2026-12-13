@@ -9,8 +9,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * FlowerRamp - the flower ramp code in one file (same logic as RampControl + the ramp numbers from RobotConfig).
  * Drop this file into TeamCode next to the other OpModes. It does not depend on RobotConfig.
  *
- * Hardware: "rampServo", Expansion Hub servo port 0, standard POSITION servo (not CRServo).
- *           The two ramp servos share one signal wire, so one Servo object moves both.
+ * Hardware: "rampServo" (Expansion Hub servo port 0) and "rampServo2" (Control Hub servo port 0), standard POSITION servos.
+ *           They used to share one signal wire; now each has its own port, so both get the same command every loop.
+ *           If rampServo2 moves the opposite way, set REVERSE_SERVO2 to true.
  * Uses the wide goBILDA pulse range 500-2500 us, so the positions below are for that range.
  *
  * ---------------- HOW TO USE ----------------
@@ -34,12 +35,14 @@ public class FlowerRamp {
 
     /* ---------------- RAMP NUMBERS (tune these) ---------------- */
     public static final String SERVO_NAME = "rampServo";
+    public static final String SERVO2_NAME = "rampServo2";
+    public static final boolean REVERSE_SERVO2 = false; // true = rampServo2 gets 1 - position (mirrored mounting)
     public static final double DOWN_POS   = 0.583; // on the floor
     public static final double UP_POS     = 0.0;   // default up position (highest spot where it still moves freely)
     public static final double SPEED      = 1.0;   // servo position units per second (bigger = faster)
     public static final double TRIGGER    = 0.5;   // left trigger must be pushed past this to lower the ramp
 
-    private final ServoImplEx servo;
+    private final ServoImplEx servo, servo2;
     private final ElapsedTime timer = new ElapsedTime();
     private double pos = UP_POS;     // where we think the ramp is (no sensor: it rests UP at power-on)
     private double target = UP_POS;
@@ -48,7 +51,9 @@ public class FlowerRamp {
 
     public FlowerRamp(HardwareMap hardwareMap) {
         servo = hardwareMap.get(ServoImplEx.class, SERVO_NAME);
+        servo2 = hardwareMap.get(ServoImplEx.class, SERVO2_NAME);
         servo.setPwmRange(new PwmControl.PwmRange(500, 2500)); // goBILDA full range
+        servo2.setPwmRange(new PwmControl.PwmRange(500, 2500));
         // Not commanded here on purpose, so the ramp doesn't jump at INIT.
     }
 
@@ -76,6 +81,7 @@ public class FlowerRamp {
         // Hard stop: never past the floor or past the up position.
         pos = Math.max(Math.min(UP_POS, DOWN_POS), Math.min(Math.max(UP_POS, DOWN_POS), pos));
         servo.setPosition(pos);
+        servo2.setPosition(REVERSE_SERVO2 ? 1 - pos : pos);
     }
 
     public boolean isDown() {
