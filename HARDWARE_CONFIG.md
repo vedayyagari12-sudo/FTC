@@ -36,7 +36,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 - `Intakeservo` is gone: the intake is the `intakemotor` alone.
 - `feedingmotor` moved to port 1, `flywheel` to port 2, `intakemotor` to port 3 (names are what the code uses, so ports do not matter to it).
 - `pinpoint` is on I2C bus 2. `imu` does not appear in the photos (nothing uses it).
-- `turretServo` is still in the config. Only `Turrettest` asks for it; the TeleOp turret uses `turretmotor`.
+- `turretServo` now moves the shooting backspin ramp up and down (Red/Blue TeleOp, gamepad 2 bumpers). The turret turns on `turretmotor`.
 
 ## Who uses what
 
@@ -47,9 +47,9 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | `flywheel` | the four full autos, `Turrettest`, `RedTeleOp`, `BlueTeleOp`, `FlywheelTunerData` |
 | `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp`, `FlywheelTunerData` |
 | `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
-| `turretmotor` | `RedTeleOp`, `BlueTeleOp` (encoder position control, needs `TURRET_TICKS_PER_DEG` in `TurretAim.java`) |
-| `turretServo` | `Turrettest` only |
-| `rampServo`, `rampServo2` | `FlowerRamp.java` (both get the same position; the TeleOps and autos use it) |
+| `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest` (power control; encoder zeroed at INIT, limit `TURRET_MAX_DEG` in `RobotConfig.java`) |
+| `turretServo` | `RedTeleOp`, `BlueTeleOp` (backspin ramp, `BACKSPIN_*` in `RobotConfig.java`) |
+| `rampServo`, `rampServo2` | `FlowerRamp.java` (rampServo2 is reversed so the two turn opposite ways; the TeleOps and autos use it) |
 | `Webcam` | nothing (no camera is used) |
 
 Every OpMode in `TeamCode` asks only for names in this config, and reads them from `RobotConfig.java` (the drive motors and `pinpoint` are also named in `pedro/Constants.java`).
