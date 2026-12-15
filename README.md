@@ -31,5 +31,5 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 | Close/Far Red/Blue Dead Auto | `*AlliancePark.java` | Park-only autos |
 | Turret Test | `Turrettest.java` | Bench test: raw flywheel power and max RPM, turret motor on the bumpers |
 | Flywheel Tuner Data | `FlywheelTunerData.java` | Measures the flywheel for the PIDF gains |
-| AprilTag Testing Red / Blue | `AprilTagTestingRed.java`, `AprilTagTestingBlue.java` | Reads the HIVE AprilTag clusters with `Webcam` and centers the turret on them |
-| autoAimTest | `AutoAimTest.java` | Blue only: aims the turret at the open blue CELL at all times (odometry + AprilTag correction) |
+| AprilTag Testing Red / Blue | `AprilTagTestingRed.java`, `AprilTagTestingBlue.java` | Reads the HIVE AprilTags with `Webcam` (`HiveTags.java`) and centers the turret on the middle of the open CELL's tags |
+| autoAimTest | `AutoAimTest.java` | Blue TeleOp (same controls) with the turret aiming itself at the open blue CELL at all times (odometry + AprilTags, see `HiveTags.java`) |

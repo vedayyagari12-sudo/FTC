@@ -28,7 +28,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 
 | Name | Type |
 |---|---|
-| `Webcam` | goBILDA global shutter webcam (1280x800). Only `AprilTagTestingRed` / `AprilTagTestingBlue` open it, to read the HIVE AprilTags; the robot still localizes with the Pinpoint odometry. |
+| `Webcam` | goBILDA global shutter webcam (1280x800). Only `HiveTags.java` opens it (AprilTag Testing Red/Blue and autoAimTest), to read the HIVE AprilTags; the robot still localizes with the Pinpoint odometry. |
 
 ## Changes from the November config
 
