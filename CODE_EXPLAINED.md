@@ -30,9 +30,9 @@ What every part of this repo does, and how the turret aiming fits into the autos
 | `.../pedro/Tuning.java`, `.../pedro/procedures/*` | The official Pedro AutoTune procedures. Only used when tuning, not during a match. |
 | `PEDRO_TUNING_CHECKLIST.md` | Step-by-step list for tuning the drivetrain with AutoTune. |
 | `FtcRobotController/` | The stock FTC SDK app (samples, main activity). Not edited by the team. |
-| `25-26 season/` | Last season's TeleOps and autos, kept for reference. These files are outside `TeamCode`, so they are not built. |
+| `archive/25-26-season/` | Last season's TeleOps and autos, kept for reference. These files are outside `TeamCode`, so they are not built. |
 | `website/` | The Torque Tyrants team website (HTML and assets). Not robot code. |
-| `_old_project_files_backup/` | Backed-up IDE project files from before the Pedro upgrade. |
+| `archive/old-project-files/` | Backed-up IDE project files from before the Pedro upgrade. |
 | `build*.gradle`, `gradle/`, `libs/` | Build setup: FTC SDK 12.0 and Pedro `revhub:3.0.1`, `tuning:1.0.1`. |
 | `.github/` | Contribution and pull request templates that come with the SDK. |
 

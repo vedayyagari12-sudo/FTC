@@ -28,7 +28,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 
 | Name | Type |
 |---|---|
-| `Webcam` | Webcam, listed in the config but not used: the robot localizes with the Pinpoint odometry and no code opens the camera. |
+| `Webcam` | goBILDA global shutter webcam (1280x800). Only `AprilTagTestingRed` / `AprilTagTestingBlue` open it, to read the HIVE AprilTags; the robot still localizes with the Pinpoint odometry. |
 
 ## Changes from the November config
 
