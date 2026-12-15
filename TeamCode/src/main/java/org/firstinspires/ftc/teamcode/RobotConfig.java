@@ -57,7 +57,7 @@ public class RobotConfig {
     public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
     public static final double TURRET_MAX_DEG        = 180.0;  // max turn each side of the start; at the limit it spins the other way
     public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). TODO confirm on the robot
-    public static final double TURRET_DIRECTION      = 1.0;    // stick RIGHT must turn the turret clockwise; use -1.0 if it goes the wrong way
+    public static final double TURRET_DIRECTION      = -1.0;   // 2026-12-14: at +1.0 stick RIGHT turned the turret LEFT and the AprilTag aim ran away. Flips power AND encoder
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
     public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
