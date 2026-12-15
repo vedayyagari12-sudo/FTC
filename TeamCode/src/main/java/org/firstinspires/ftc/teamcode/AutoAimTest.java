@@ -7,6 +7,9 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
+import java.util.List;
 
 /**
  * autoAimTest (Blue only) - keeps the turret pointed at the OPEN blue CELL at all times, by combining two sources:
@@ -66,7 +69,8 @@ public class AutoAimTest extends AprilTagTestingBlue {
         if (gamepad2.x && xReady) { tagOffsetDeg = 0; openKnown = false; xReady = false; }
 
         /* -------- AIM: odometry, corrected by the tags -------- */
-        AprilTagClusterDetection cell = bestHiveCluster(aprilTag.getDetections());
+        List<AprilTagDetection> detections = aprilTag.getDetections();
+        AprilTagClusterDetection cell = bestHiveCluster(detections);
         if (cell != null) {
             openFar = cell.metadata.name.equals("BLUE SCORING");
             openKnown = true;
@@ -106,7 +110,7 @@ public class AutoAimTest extends AprilTagTestingBlue {
                 openKnown ? " - seen" : " - guessed from field half");
         telemetry.addData("Odometry aim", "%.1f deg%s, %.1f in to the CELL", odo.turretDeg, odo.outOfRange ? " (CLAMPED: turn the robot)" : "", odo.distanceIn);
         telemetry.addData("Robot pose", "x %.1f  y %.1f  heading %.0f deg", pose.x(), pose.y(), Math.toDegrees(pose.heading()));
-        telemetry.addData("Camera", "%s, %.0f fps", visionPortal.getCameraState(), visionPortal.getFps());
+        addTagTelemetry(detections);
         telemetry.update();
     }
 }

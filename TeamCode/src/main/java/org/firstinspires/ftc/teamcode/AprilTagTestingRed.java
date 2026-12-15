@@ -148,18 +148,25 @@ public class AprilTagTestingRed extends OpMode {
         } else {
             telemetry.addData("Target", "none");
         }
-        telemetry.addData("Detections", detections.size());
+        addTagTelemetry(detections);
+        telemetry.update();
+    }
+
+    /** Driver Hub lines for everything the camera sees right now: one headline, then one line per cluster / tag. */
+    void addTagTelemetry(List<AprilTagDetection> detections) {
+        telemetry.addData("AprilTags", detections.isEmpty() ? "none in view" : "SEEN: " + detections.size());
         for (AprilTagDetection d : detections) {
+            String where = d.ftcPose == null ? "" : String.format(", %.1f in away, bearing %.1f deg (+ = left)", d.ftcPose.range, d.ftcPose.bearing);
             if (d instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection c = (AprilTagClusterDetection) d;
-                telemetry.addLine(String.format("  cluster %s, %d%% seen", c.metadata.name, c.percentClusterFound));
+                telemetry.addLine(String.format("  cluster %s, %d%% of its tags%s%s", c.metadata.name, c.percentClusterFound, where,
+                        hiveClusters().contains(c.metadata.name) ? "  <- our HIVE" : ""));
             } else {
                 AprilTagSingleDetection s = (AprilTagSingleDetection) d;
-                telemetry.addLine(String.format("  tag %d%s", s.id, s.metadata == null ? " (not in the library)" : ""));
+                telemetry.addLine(String.format("  tag %d%s%s", s.id, s.metadata == null ? " (not in the library)" : "", where));
             }
         }
         telemetry.addData("Camera", "%s, %.0f fps", visionPortal.getCameraState(), visionPortal.getFps());
-        telemetry.update();
     }
 
     /**
