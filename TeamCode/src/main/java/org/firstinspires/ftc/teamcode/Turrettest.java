@@ -58,6 +58,7 @@ public class Turrettest extends OpMode {
         flywheel.setPower(0);
 
         turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
+        turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD); // same as the TeleOps
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // plain power, no position control
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

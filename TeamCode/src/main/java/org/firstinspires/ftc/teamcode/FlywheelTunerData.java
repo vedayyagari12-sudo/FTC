@@ -14,60 +14,72 @@ import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * FlywheelTunerData - measures the numbers the Flywheel PIDF Tuner page needs
- * (~/Desktop/BioBuzz-Turret/flywheel-pidf-tuner.html). The robot does not drive.
+ * FlywheelTunerData - measures the flywheel and tunes its PIDF on the robot. The robot does not drive.
+ * Tests 1 and 2 give the numbers the Flywheel PIDF Tuner page needs (~/Desktop/BioBuzz-Turret/flywheel-pidf-tuner.html).
  *
  * CONTROLS (gamepad 2)
- *   A             : test 1, spin-up. Unload all balls first. The flywheel must be stopped.
- *                   Runs full power for SPINUP_SECONDS, then shows K, tau, encoder noise and loop time.
- *   D-pad up/down : power for test 2 (+5% / -5%). Pick the power you shoot with.
- *   B             : test 2, ball dip. Spins at the test 2 power. When telemetry says READY,
- *                   hold RIGHT TRIGGER all the way down to feed one ball.
- *   Y             : test 3, closed-loop check. Runs FlywheelPIDF (the gains in RobotConfig) at D-pad power x FLYWHEEL_MAX_RPM
- *                   for PID_SECONDS. Hold RIGHT TRIGGER any time to feed balls and watch the RPM recover.
- *   X             : stop everything
+ *   A                : test 1, spin-up. Unload all balls first. The flywheel must be stopped.
+ *                      Runs full power for SPINUP_SECONDS, then shows K, tau, encoder noise, loop time and suggested gains.
+ *   B                : test 2, ball dip. Spins at the test speed's power with no PID. When telemetry says READY,
+ *                      hold RIGHT TRIGGER all the way down until the ball shoots (about 2 s). Shows the ball's dip and the F
+ *                      that holds that speed.
+ *   Y                : test 3, PID check. Runs FlywheelPIDF at the test speed for PID_SECONDS. Let it settle for a second,
+ *                      then hold RIGHT TRIGGER to shoot. Shows rise time, overshoot, steady error, noise, and each ball's
+ *                      dip and recovery time.
+ *   D-pad up/down    : test speed +5% / -5% of FLYWHEEL_MAX_RPM (the same percent as Red TeleOp; starts at 45% = 2700 RPM)
+ *   D-pad left/right : pick the gain to change (P, I or F)
+ *   RB / LB          : picked gain up / down (P and I x1.25, F x1.05), live (test 3 starts its numbers over). The gains go back to
+ *                      RobotConfig at the next INIT, so copy the "RobotConfig:" line into RobotConfig.java (or tell Claude).
+ *   X                : stop everything
  *
  * Tests 1 and 2 run the flywheel at a fixed power with no PID, which is what the tuner's model needs.
- * Test 1 also shows the suggested gains for RobotConfig (same rule as flywheel-pidf-tuner.html, recovery LAMBDA).
- * Every test is logged to /sdcard/FIRST/flywheel_<time>.csv on the hub (rewritten after each test).
- * Plug the Mac into the hub's USB-C port and run: bash ~/code/FTC-install/pull-flywheel-logs.sh
+ * Every test is logged to /sdcard/FIRST/flywheel_<time>.csv on the hub (rewritten after each test), one row per loop:
+ * seconds, test, target RPM, RPM, power, volts, error (target - RPM), the P, I and F parts of the power, feeding (0/1),
+ * and the gains in use. To copy the logs to the Mac: bash ~/code/FTC-install/pull-flywheel-logs.sh
  */
 @TeleOp(name = "Flywheel Tuner Data", group = "Test")
 public class FlywheelTunerData extends OpMode {
 
-    static final double SPINUP_SECONDS = 15.0;    // test 1 length, long enough for tau up to about 2.5 s. Raise it if telemetry says RPM was still climbing.
+    static final double SPINUP_SECONDS = 6.0;     // test 1 length (tau was 0.26 s on the 72 mm wheel). Raise it if telemetry says RPM was still climbing.
     static final double PID_SECONDS = 10.0;       // test 3 length
     static final double LAMBDA = 0.1;             // wanted recovery time in seconds for the suggested gains
     static final double STEADY_SECONDS = 1.0;     // the end of test 1 used for K and noise
     static final double SETTLE_SECONDS = 3.0;     // test 2 waits this long before you may feed a ball
-    static final double DIP_WINDOW_SECONDS = 1.0; // test 2 looks for the lowest RPM this long after the trigger
+    static final double DIP_WINDOW_SECONDS = 3.0; // test 2 watches this long after the trigger: balls reach the wheel 1.2-1.8 s after it (2026-12-13 log)
+    static final double DROP_LOOKBACK_SECONDS = 0.2; // a ball's dip is a sharp drop from the highest RPM this recently (the feeder's slow battery sag is not)
     static final double STOPPED_RPM = 50;         // test 1 only starts below this speed
     static final double TRIGGER_THRESHOLD = 0.9;
+    static final double[] GAIN_STEPS = {1.25, 1.25, 1.05}; // RB / LB multiply / divide P, I, F by this (F needs fine steps)
+    static final double QUIET_SECONDS = 0.5;      // test 3's steady numbers skip this long after feeding or a dip
+    static final String[] GAIN_NAMES = {"P", "I", "F"};
 
     enum State { IDLE, SPINUP, SETTLING, READY, FEEDING, PIDCHECK }
 
     DcMotorEx flywheel;
     DcMotor intakeMotor;
     DcMotor feedingMotor;
-    FlywheelPIDF flywheelPIDF; // only used to read RPM
+    FlywheelPIDF flywheelPIDF;
 
     State state = State.IDLE;
     double stateStart;
-    double shotPower = 0.5;
-    boolean aReady = true, bReady = true, dpadReady = true;
+    double shotPower = 0.45;  // test 2 power and test 3 speed (x FLYWHEEL_MAX_RPM): the 45% Red TeleOp starts at
+    boolean aReady = true, bReady = true, yReady = true, dpadReady = true, pickReady = true, gainReady = true;
+    int gainPick = 0;         // 0 = P, 1 = I, 2 = F
     String message = "Press A for test 1.";
 
     final List<double[]> samples = new ArrayList<>(); // {seconds since start, RPM}
     double[] spinup;       // {K, tau, noise, loopMs, stillClimbing 0/1}, null until test 1 runs
-    double dipRpm = -1, dipAtRpm;
-    double preShotRpm, lowestRpm;
+    double dipRpm = -1, dipAtRpm, holdF;
+    double preShotRpm, bestDrop, bestDropFrom;
     double spinupVolts;
-    boolean yReady = true;
+    FlywheelStats pidStats; // test 3's numbers, null until test 3 runs
+    double statsTarget;
     State lastState = State.IDLE;
-    final String logName = "flywheel_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".csv";
-    final StringBuilder log = new StringBuilder("seconds,test,target_rpm,rpm,power,volts\n");
+    final String logName = "flywheel_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new java.util.Date()) + ".csv";
+    final StringBuilder log = new StringBuilder("seconds,test,target_rpm,rpm,power,volts,error,p_term,i_term,f_term,feeding,kP,kI,kF\n");
     double powerOut, targetOut;
 
     @Override
@@ -98,6 +110,7 @@ public class FlywheelTunerData extends OpMode {
     public void loop() {
         double now = getRuntime();
         double rpm = flywheelPIDF.rpm();
+        double volts = flywheelPIDF.volts();
         boolean trigger = gamepad2.right_trigger > TRIGGER_THRESHOLD;
 
         boolean aPressed = gamepad2.a && aReady;
@@ -109,6 +122,21 @@ public class FlywheelTunerData extends OpMode {
         boolean dpadHeld = gamepad2.dpad_up || gamepad2.dpad_down;
         if (dpadHeld && dpadReady) shotPower = Range.clip(shotPower + (gamepad2.dpad_up ? 0.05 : -0.05), 0.05, 1.0);
         dpadReady = !dpadHeld;
+
+        /* -------- LIVE GAINS (D-pad left/right picks, RB / LB change) -------- */
+        boolean pickHeld = gamepad2.dpad_left || gamepad2.dpad_right;
+        if (pickHeld && pickReady) gainPick = (gainPick + (gamepad2.dpad_right ? 1 : GAIN_NAMES.length - 1)) % GAIN_NAMES.length;
+        pickReady = !pickHeld;
+        boolean gainHeld = gamepad2.right_bumper || gamepad2.left_bumper;
+        boolean gainsChanged = false;
+        if (gainHeld && gainReady) {
+            double factor = gamepad2.right_bumper ? GAIN_STEPS[gainPick] : 1 / GAIN_STEPS[gainPick];
+            if (gainPick == 0) flywheelPIDF.kP *= factor;
+            else if (gainPick == 1) flywheelPIDF.kI *= factor;
+            else flywheelPIDF.kF *= factor;
+            gainsChanged = true;
+        }
+        gainReady = !gainHeld;
 
         if (gamepad2.x) {
             state = State.IDLE;
@@ -127,6 +155,7 @@ public class FlywheelTunerData extends OpMode {
                 } else if (bPressed) {
                     start(State.SETTLING, now);
                 } else if (yPressed) {
+                    pidStats = null;
                     start(State.PIDCHECK, now);
                 }
                 break;
@@ -134,7 +163,7 @@ public class FlywheelTunerData extends OpMode {
                 samples.add(new double[] {now - stateStart, rpm});
                 if (now - stateStart >= SPINUP_SECONDS) {
                     spinup = analyzeSpinup(samples, STEADY_SECONDS);
-                    spinupVolts = flywheelPIDF.volts();
+                    spinupVolts = volts;
                     spinup[0] *= FLYWHEEL_NOMINAL_VOLTS / spinupVolts; // K at the nominal voltage; tau does not depend on the scale
                     message = "Test 1 done. Press B for test 2.";
                     state = State.IDLE;
@@ -152,22 +181,35 @@ public class FlywheelTunerData extends OpMode {
                 while (now - samples.get(0)[0] > 0.5) samples.remove(0);
                 if (trigger) {
                     preShotRpm = mean(samples);
-                    lowestRpm = rpm;
+                    bestDrop = 0;
+                    bestDropFrom = preShotRpm;
+                    // kF that holds this speed with no P or I: FlywheelPIDF sends kF x (12 / volts) x RPM.
+                    holdF = preShotRpm > 0 ? shotPower * volts / (FLYWHEEL_NOMINAL_VOLTS * preShotRpm) : 0;
                     start(State.FEEDING, now);
                 }
                 break;
             case FEEDING:
-                lowestRpm = Math.min(lowestRpm, rpm);
+                // The ball's dip is a sharp drop (about 50 ms), measured from the highest RPM in the last DROP_LOOKBACK_SECONDS,
+                // so the slow sag from the feeder pulling the battery down does not count as the ball.
+                samples.add(new double[] {now, rpm});
+                while (now - samples.get(0)[0] > DROP_LOOKBACK_SECONDS) samples.remove(0);
+                double recentPeak = 0;
+                for (double[] p : samples) recentPeak = Math.max(recentPeak, p[1]);
+                if (recentPeak - rpm > bestDrop) {
+                    bestDrop = recentPeak - rpm;
+                    bestDropFrom = recentPeak;
+                }
                 if (now - stateStart >= DIP_WINDOW_SECONDS) {
-                    dipRpm = preShotRpm - lowestRpm;
-                    dipAtRpm = preShotRpm;
-                    message = "Test 2 done. Press B to shoot another ball.";
+                    dipRpm = bestDrop;
+                    dipAtRpm = bestDropFrom;
+                    message = dipRpm < 150 ? "No ball reached the flywheel. Hold RIGHT TRIGGER until it shoots, then press B again."
+                                           : "Test 2 done. Press B to shoot another ball.";
                     state = State.IDLE;
                 }
                 break;
             case PIDCHECK:
                 if (now - stateStart >= PID_SECONDS) {
-                    message = "Test 3 done. Pull the log, or press Y to run it again.";
+                    message = "Test 3 done. Change a gain (RB/LB) and press Y again, or pull the log.";
                     state = State.IDLE;
                 }
                 break;
@@ -183,42 +225,73 @@ public class FlywheelTunerData extends OpMode {
         feedingMotor.setPower(feeding ? FEED_POWER : 0);
         intakeMotor.setPower(feeding ? INTAKE_MOTOR_POWER : 0);
 
+        /* -------- TEST 3 NUMBERS (start over when the speed or a gain changes) -------- */
+        if (state == State.PIDCHECK) {
+            if (pidStats == null || targetOut != statsTarget || gainsChanged) {
+                pidStats = new FlywheelStats(FLYWHEEL_RPM_TOLERANCE, QUIET_SECONDS);
+                statsTarget = targetOut;
+            }
+            pidStats.add(now, targetOut, rpm, powerOut, volts, feeding);
+        }
+
         /* -------- LOG (every loop while a test runs; written to the hub when it ends) -------- */
         if (state != State.IDLE) {
-            log.append(String.format(java.util.Locale.US, "%.3f,%s,%.0f,%.0f,%.3f,%.2f\n", now, state, targetOut, rpm, powerOut, flywheelPIDF.volts()));
+            log.append(String.format(Locale.US, "%.3f,%s,%.0f,%.0f,%.3f,%.2f,%.0f,%.4f,%.4f,%.4f,%d,%.7f,%.7f,%.7f\n",
+                    now, state, targetOut, rpm, powerOut, volts, targetOut - rpm,
+                    flywheelPIDF.lastP, flywheelPIDF.lastI, flywheelPIDF.lastF, feeding ? 1 : 0,
+                    flywheelPIDF.kP, flywheelPIDF.kI, flywheelPIDF.kF));
         } else if (lastState != State.IDLE) {
             writeLog();
         }
         lastState = state;
 
         /* -------- TELEMETRY -------- */
-        telemetry.addData("Step", state == State.READY ? "READY: hold right trigger to feed one ball" : state.toString());
-        telemetry.addLine(message);
-        telemetry.addData("Flywheel RPM", "%.0f", rpm);
-        telemetry.addData("Battery", "%.1f V", flywheelPIDF.volts());
-        telemetry.addData("Test 2 power (D-pad)", "%.0f%% (test 3 target %.0f RPM)", shotPower * 100, shotPower * FLYWHEEL_MAX_RPM);
-        telemetry.addLine("--- Type these into the tuner page ---");
+        telemetry.addData("Step", state == State.READY ? "READY: hold right trigger until the ball shoots (about 2 s)" : state.toString());
+        if (!message.isEmpty()) telemetry.addLine(message);
+        telemetry.addData("Flywheel", "%.0f RPM (target %.0f), battery %.1f V", rpm, targetOut, volts);
+        telemetry.addData("Test speed (D-pad up/down)", "%.0f%% = %.0f RPM", shotPower * 100, shotPower * FLYWHEEL_MAX_RPM);
+        telemetry.addData("Gains (D-pad L/R picks, RB/LB)", gainsLine());
+        if (flywheelPIDF.kP != FLYWHEEL_P || flywheelPIDF.kI != FLYWHEEL_I || flywheelPIDF.kF != FLYWHEEL_F) {
+            telemetry.addLine(String.format(Locale.US, "RobotConfig: FLYWHEEL_P = %.3g, FLYWHEEL_I = %.3g, FLYWHEEL_F = %.3g",
+                    flywheelPIDF.kP, flywheelPIDF.kI, flywheelPIDF.kF));
+        }
+        telemetry.addLine("--- Test 3 (Y): PID check ---");
+        if (pidStats == null) {
+            telemetry.addLine("Not run yet.");
+        } else {
+            for (String line : pidStats.summary()) {
+                if (!line.isEmpty()) telemetry.addLine(line);
+            }
+        }
+        telemetry.addLine("--- Tests 1 (A) and 2 (B): for the tuner page ---");
         if (spinup != null) {
-            telemetry.addData("K, RPM at full power", "%.0f", spinup[0]);
-            telemetry.addData("tau, seconds", "%.2f", spinup[1]);
-            telemetry.addData("Encoder noise, +/-RPM", "%.0f", spinup[2]);
-            telemetry.addData("Battery during test 1", "%.1f V (K above is converted to %.1f V)", spinupVolts, FLYWHEEL_NOMINAL_VOLTS);
+            telemetry.addLine(String.format(Locale.US, "K %.0f RPM at full power (at %.0f V), tau %.2f s, noise +/-%.0f RPM, loop %.0f ms",
+                    spinup[0], FLYWHEEL_NOMINAL_VOLTS, spinup[1], spinup[2], spinup[3]));
             if (spinup[1] > LAMBDA) {
                 double kP = (spinup[1] / LAMBDA - 1) / spinup[0];
-                telemetry.addData("Suggested gains (RobotConfig)", "P %.5f  I %.7f  D 0  F %.6f", kP, kP / (20 * spinup[1]), 1 / spinup[0]);
+                telemetry.addLine(String.format(Locale.US, "Tuner-rule gains: P %.3g  I %.3g  F %.3g", kP, kP / (20 * spinup[1]), 1 / spinup[0]));
             }
-            telemetry.addData("Loop time, ms", "%.0f (this OpMode; Turret Test runs Pedro too and may be slower)", spinup[3]);
             if (spinup[4] > 0) telemetry.addLine("RPM was still climbing at the end: raise SPINUP_SECONDS and rerun test 1.");
         } else {
-            telemetry.addLine("K, tau, noise, loop time: run test 1 (A)");
+            telemetry.addLine("Test 1: not run yet.");
         }
         if (dipRpm >= 0) {
-            telemetry.addData("Ball dip, RPM", "%.0f (from %.0f RPM)", dipRpm, dipAtRpm);
-            telemetry.addData("Target RPM", "%.0f (the speed test 2 shot at)", dipAtRpm);
+            telemetry.addLine(String.format(Locale.US, "Ball dip %.0f RPM at %.0f RPM. F that holds %.0f RPM: %.3g (RobotConfig %.3g)",
+                    dipRpm, dipAtRpm, dipAtRpm, holdF, FLYWHEEL_F));
         } else {
-            telemetry.addLine("Ball dip: run test 2 (B)");
+            telemetry.addLine("Test 2: not run yet.");
         }
         telemetry.update();
+    }
+
+    String gainsLine() {
+        double[] g = {flywheelPIDF.kP, flywheelPIDF.kI, flywheelPIDF.kF};
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < g.length; i++) {
+            String v = String.format(Locale.US, "%s %.3g", GAIN_NAMES[i], g[i]);
+            s.append(i == gainPick ? "[" + v + "]" : v).append(i < g.length - 1 ? "  " : "");
+        }
+        return s.toString();
     }
 
     void start(State next, double now) {

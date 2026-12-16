@@ -25,6 +25,8 @@ import com.qualcomm.robotcore.util.Range;
  */
 public class FlywheelPIDF {
     public double kP = FLYWHEEL_P, kI = FLYWHEEL_I, kD = FLYWHEEL_D, kF = FLYWHEEL_F;
+    /** The four parts of the last power returned (Flywheel Tuner Data logs them). All 0 while stopped. */
+    public double lastP, lastI, lastD, lastF;
 
     private final DcMotorEx motor;
     private final VoltageSensor battery; // null = no voltage compensation
@@ -64,6 +66,7 @@ public class FlywheelPIDF {
     public double pidf(double targetRpm) {
         if (targetRpm <= 0) {
             running = false;
+            lastP = lastI = lastD = lastF = 0;
             return 0;
         }
         long now = System.nanoTime();
@@ -89,6 +92,10 @@ public class FlywheelPIDF {
             integral = 0;
         }
         lastError = error;
-        return Range.clip(kF * vScale * targetRpm + kP * error + kI * integral + kD * derivative, 0, 1);
+        lastF = kF * vScale * targetRpm;
+        lastP = kP * error;
+        lastI = kI * integral;
+        lastD = kD * derivative;
+        return Range.clip(lastF + lastP + lastI + lastD, 0, 1);
     }
 }

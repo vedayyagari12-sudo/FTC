@@ -24,7 +24,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Path 3  -> (57, 113)      flywheel shoots 2 s
  *   Path 4  -> (10, 125.1) done
  *
- * Order: wait 5 s (partner shoots first) -> flywheel revs up (robot waits) -> Path 1 -> shoot -> Path 2 -> intake -> Path 3 -> shoot -> Path 4.
+ * Order: wait 5 s (partner shoots first) -> flywheel revs up (robot waits) -> Path 1 -> shoot -> Path 2 -> intake (wait for the
+ * ramp, 5 in forward into the flower, 2 s, 5 in back) -> Path 3 -> shoot -> Path 4 -> 3 in back -> 3 in left.
  *
  * !! HEADINGS: the screenshot did not show the start/end headings, so every path keeps the SAME heading
  * (HEADING_DEG) and the robot never spins. Change HEADING_DEG (or the per-path values) to match your .pp file.
@@ -56,14 +57,18 @@ public class FarRedAlliance1 extends OpMode {
 
     /* ---------------- START DELAY: let the alliance partner shoot first ---------------- */
     /* ---------------- AT THE FLOWER ---------------- */
-    static final double FLOWER_FORWARD_IN = 1;  // drive this far forward while intaking
+    static final double FLOWER_REACH_IN = 5;    // the ramp lands about 3 in short of the flower: drive this far in, then back out
+    static final double INTAKE_MS = 2000;       // intake time after reaching into the flower (2026-12-13)
+    static final double RAMP_WAIT_MS = 2500;    // wait at most this long for the ramp to be all the way down before reaching in
+    static final double MOVE_TIMEOUT_MS = 1000; // a small move gives up after this long (a wall or the flower stops it)
+    static final double END_BACK_IN = 3, END_LEFT_IN = 3; // at the very end: back up, then move left
 
     static final double START_DELAY_MS = 5000;
 
     /* ---------------- MECHANISMS (names, powers and flywheel numbers are in RobotConfig.java) ---------------- */
     static final int ALLIANCE = TurretAim.RED;           // which HIVE the robot shoots at
 
-    private enum State { START_DELAY, REV_WAIT, DRIVING, FLOWER_FORWARD, WAITING, DONE }
+    private enum State { START_DELAY, REV_WAIT, DRIVING, RAMP_WAIT, FLOWER_FORWARD, FLOWER_INTAKE, FLOWER_BACK, WAITING, END_BACK, END_LEFT, DONE }
 
     private Follower follower;
     private DcMotorEx flywheel;
@@ -97,10 +102,10 @@ public class FarRedAlliance1 extends OpMode {
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheel.setPower(0);
         flywheelPID = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
-        ramp = new FlowerRamp(hardwareMap); // does not move the servo until the first lower()
+        ramp = new FlowerRamp(hardwareMap); // nothing moves during INIT; the first update() (at START) sends it all the way up
         // Pedro drives to the shooting spot by odometry; rev to the RPM for that spot's distance to the CELL.
         shotDistanceIn = TurretAim.aim(P1_X, P1_Y, Math.toRadians(P1_HEADING_DEG), ALLIANCE).distanceIn;
-        targetRpm = shotRpm(shotDistanceIn);
+        targetRpm = AUTO_FLYWHEEL_PERCENT / 100 * FLYWHEEL_MAX_RPM; // same as that percent in TeleOp
         intakeMotor = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -168,18 +173,58 @@ public class FarRedAlliance1 extends OpMode {
                     runActionAfterPath(step);
                     waitTimer.reset();
                     if (step == 1) {
-                        // At the flower (back already turned to it): intake is on, creep forward 1 in.
-                        followRobotRelative(FLOWER_FORWARD_IN, 0, P2_HEADING_DEG);
-                        state = State.FLOWER_FORWARD;
+                        // At the flower: intake on, ramp going down. Wait for the ramp, then reach in.
+                        state = State.RAMP_WAIT;
                     } else {
                         state = State.WAITING;
                     }
                 }
                 break;
 
+            case RAMP_WAIT:
+                // The ramp lands about 3 in short of the flower: once it is down, reach in.
+                if (ramp.isDown() || waitTimer.milliseconds() >= RAMP_WAIT_MS) {
+                    followRobotRelative(FLOWER_REACH_IN, 0, P2_HEADING_DEG);
+                    waitTimer.reset();
+                    state = State.FLOWER_FORWARD;
+                }
+                break;
+
             case FLOWER_FORWARD:
-                if (follower.atParametricEnd()) {
-                    state = State.WAITING; // timer keeps counting from when the intake turned on
+                if (follower.atParametricEnd() || waitTimer.milliseconds() >= MOVE_TIMEOUT_MS) {
+                    waitTimer.reset();
+                    state = State.FLOWER_INTAKE;
+                }
+                break;
+
+            case FLOWER_INTAKE:
+                if (waitTimer.milliseconds() >= INTAKE_MS) {
+                    followRobotRelative(-FLOWER_REACH_IN, 0, P2_HEADING_DEG); // back out of the flower
+                    waitTimer.reset();
+                    state = State.FLOWER_BACK;
+                }
+                break;
+
+            case FLOWER_BACK:
+                if (follower.atParametricEnd() || waitTimer.milliseconds() >= MOVE_TIMEOUT_MS) {
+                    stopActionAfterPath(step); // intake off, ramp up
+                    step++;
+                    follower.follow(paths[step]);
+                    state = State.DRIVING;
+                }
+                break;
+
+            case END_BACK:
+                if (follower.atParametricEnd() || waitTimer.milliseconds() >= MOVE_TIMEOUT_MS) {
+                    followRobotRelative(0, END_LEFT_IN, P4_HEADING_DEG);
+                    waitTimer.reset();
+                    state = State.END_LEFT;
+                }
+                break;
+
+            case END_LEFT:
+                if (follower.atParametricEnd() || waitTimer.milliseconds() >= MOVE_TIMEOUT_MS) {
+                    state = State.DONE;
                 }
                 break;
 
@@ -191,7 +236,9 @@ public class FarRedAlliance1 extends OpMode {
                         follower.follow(paths[step]);
                         state = State.DRIVING;
                     } else {
-                        state = State.DONE;
+                        followRobotRelative(-END_BACK_IN, 0, P4_HEADING_DEG); // last: 3 in back, then 3 in left
+                        waitTimer.reset();
+                        state = State.END_BACK;
                     }
                 }
                 break;

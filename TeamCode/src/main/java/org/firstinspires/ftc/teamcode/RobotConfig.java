@@ -57,7 +57,7 @@ public class RobotConfig {
     public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
     public static final double TURRET_MAX_DEG        = 180.0;  // max turn each side of the start; at the limit it spins the other way
     public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). TODO confirm on the robot
-    public static final double TURRET_DIRECTION      = 1.0;    // stick RIGHT must turn the turret clockwise; use -1.0 if it goes the wrong way
+    public static final double TURRET_DIRECTION      = -1.0;   // 2026-12-14: at +1.0 stick RIGHT turned the turret LEFT and the AprilTag aim ran away. Flips power AND encoder
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
     public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
@@ -80,6 +80,9 @@ public class RobotConfig {
     // Autos wait for the flywheel before Path 1: at least REV_MIN_MS, at most REV_TIMEOUT_MS.
     public static final double REV_MIN_MS     = 800;
     public static final double REV_TIMEOUT_MS = 3000;
+    // Flywheel speed for every auto shot: the same as this percent in Red/Blue TeleOp (60% x FLYWHEEL_MAX_RPM 6000 = 3600 RPM).
+    // 2026-12-13: replaces the SHOT_TABLE lookup in the autos (the table's one row, 2700, was from the old wheel).
+    public static final double AUTO_FLYWHEEL_PERCENT = 60;
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
     // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
     // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
@@ -87,6 +90,12 @@ public class RobotConfig {
     // kI: the tuner's kP/(20 tau) = 0.0000659 was too slow on the robot (test 3 logs 2026-12-12: the speed sat 50 to 90 RPM
     // under the target for 10+ s, because kF alone is about 0.04 power short at 2100 RPM). 0.0004 (integral time about
     // 0.85 s) closes that gap in under 2 s in a simulation of the measured plant, with no overshoot.
+    // Checked 2026-12-13 (log flywheel_20261213_085636, counter rollers on), gains unchanged: K 5011 RPM at 12 V, tau 0.28 s. Test 3 at 2700 RPM:
+    // rise 0.27 s, overshoot 41-64 RPM, steady error 0, noise +-20 RPM (one encoder step is 43 RPM), each ball dips to about
+    // 1850 RPM and is back within 100 RPM in 0.18 s. Power needed = 0.090 + 0.000181 x RPM (at 12 V), so F alone is right at
+    // 2700 and about 0.02 power short at 2100 (I makes that up in about 1 s).
+    // The 'ball dip 167 RPM' above came from test 2's old 1 s window: that is the feeder pulling the battery down. Balls
+    // reach the wheel 1.2-1.8 s after the trigger and dip it about 850 RPM; test 2 now watches 3 s.
     // Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
     // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
     //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)

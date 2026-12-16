@@ -41,7 +41,7 @@ public class IntakeTeleOp extends OpMode {
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         turretMotor.setPower(0);
 
-        ramp = new FlowerRamp(hardwareMap); // does not move the servos until the first lower()
+        ramp = new FlowerRamp(hardwareMap); // nothing moves during INIT; the first update() (at START) sends it all the way up
 
         BackLeftWheel.setDirection(DcMotor.Direction.REVERSE);
         FrontLeftWheel.setDirection(DcMotor.Direction.REVERSE);

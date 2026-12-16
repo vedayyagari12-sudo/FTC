@@ -103,7 +103,7 @@ public class RedTeleOp extends OpMode {
         turretMotor.setPower(0);
 
         backspinRamp = hardwareMap.get(Servo.class, TURRET_SERVO_NAME);
-        ramp = new FlowerRamp(hardwareMap); // does not move the servo until the first lower()
+        ramp = new FlowerRamp(hardwareMap); // nothing moves during INIT; the first update() (at START) sends it all the way up
 
         follower = Constants.create(hardwareMap); // Pedro 3
         // Start where the auto ended (if one just ran), otherwise at TELEOP_START_*. Clear it so a second
