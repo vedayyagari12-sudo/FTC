@@ -1,0 +1,232 @@
+package org.firstinspires.ftc.teamcode;
+
+import static org.firstinspires.ftc.teamcode.RobotConfig.*;
+
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+/**
+ * TurretTest - bare-bones test: drive + turn turret + move ramp + spin flywheel. Nothing else.
+ *
+ * CONTROLS
+ *   Gamepad 1 left stick   : drive (forward / strafe)
+ *   Gamepad 1 right stick  : turn
+ *   Gamepad 2 right stick  : the turret FACES the way you point the stick (up = straight ahead, right = 90, down = 180,
+ *                            left = -90, diagonals = 45 / 135). Let go of the stick = it holds its last direction.
+ *   Gamepad 2 left stick Y : (ramp - COMMENTED OUT for testing; search "RAMP COMMENTED OUT" to re-enable)
+ *   Gamepad 2 A            : flywheel ON / OFF (toggle)
+ *                            Total range is 360 degrees (+/-180). It always takes the SHORTER way round (at -90 and stick down,
+ *                            it goes to -180, not the long way through 0).
+ *   Gamepad 2 B            : intake motor ON / OFF (toggle)
+ *   Gamepad 2 RIGHT TRIGGER: hold ALL the way down = feeding motor + intake on; release = feeding stops
+ *   Gamepad 2 D-pad up/down: flywheel speed +5% / -5% (0 to 100% of FLYWHEEL_MAX_RPM). A still turns it on/off.
+ *   Gamepad 2 D-pad right/left: flywheel speed +1% / -1%
+ *                            The flywheel holds that RPM with FlywheelPIDF (gains: FLYWHEEL_P/I/D/F in RobotConfig).
+ *
+ * WIRING / HARDWARE CONFIG
+ *   Drivetrain     : handled by Pedro (Constants.java) -> FrontLeft, FrontRight, BackLeft, BackRight
+ *   Turret motor   : "turretmotor" with an ENCODER plugged in (TURRET_MOTOR_NAME below). Start with the turret facing straight ahead.
+ *   Ramp servo     : Expansion Hub servo port 0  -> "rampServo"   (standard Servo)
+ *   Flywheel, intake, feeding motors: "flywheel", "intakemotor", "feedingmotor"
+ *   All names and powers are in RobotConfig.java and match the 26season config (HARDWARE_CONFIG.md).
+ */
+@TeleOp(name = "Turret Test", group = "Test")
+public class Turrettest extends OpMode {
+
+    /* ---------------- TURRET (shared with the autos and TeleOps: change them in TurretAim.java) ---------------- */
+    static final double TURRET_CENTER    = TurretAim.TURRET_CENTER;    // servo position that points straight ahead (the starting direction)
+    static final double TURRET_LIMIT_DEG = TurretAim.TURRET_LIMIT_DEG; // 135: turret may move this far left AND right, 270 degrees in total
+    static final double TURRET_RANGE_DEG = TurretAim.TURRET_RANGE_DEG; // full travel of the turret servo (goBILDA 2000 series = 300, REV smart servo = 270, standard = 180). If the turret is geared, use the turret degrees per full servo travel.
+    static final double TURRET_LIMIT_POS = TURRET_LIMIT_DEG / TURRET_RANGE_DEG;                      // servo distance for 135 degrees
+    static final double TURRET_MIN_POS = Math.max(0.0, TURRET_CENTER - TURRET_LIMIT_POS);            // 135 degrees to one side
+    static final double TURRET_MAX_POS = Math.min(1.0, TURRET_CENTER + TURRET_LIMIT_POS);            // 135 degrees to the other side
+    /* ---------------- TURRET MOTOR (replaces the old turret servo) ---------------- */
+    static final String TURRET_MOTOR_NAME = "turretmotor"; // must match the name in the Robot Controller hardware config
+    static final double MOTOR_TICKS_PER_REV = 537.7;       // encoder ticks per motor revolution. 537.7 = goBILDA 312 RPM (5203). TODO confirm for your motor
+    static final double TURRET_GEAR_RATIO = 4.0;           // GEAR RATIO: motor turns per ONE turret turn (motor gear teeth driven / turret gear teeth). 3.0 = motor spins 3x for one turret turn
+    static final double TURRET_LIMIT_ANGLE = 180;          // 180 left + 180 right = 360 degrees total range. The turret never goes past this (cable safety)
+    static final double TURRET_STICK_DEADZONE = 0.4;       // stick must be pushed this far from center to aim (0 to 1). Raise if drift moves it
+    static final double TURRET_MAX_POWER = 0.5;            // top speed while moving to the target (0 to 1). Lower = slower
+    static final double TURRET_MOTOR_DIRECTION = 1.0;      // 1.0 = stick right turns the turret right. If it goes the wrong way, set to -1.0
+    static final double TICKS_PER_TURRET_DEG = MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO / 360.0; // encoder ticks for 1 degree of turret
+
+    static final double TURRET_RATE    = 0.005; // how fast the stick moves the turret per loop (was 0.01, now 50% speed). Lower = slower.
+    static final double TURRET_DEADZONE = 0.1;  // slight deadzone: ignore stick movement below this. Raise if it twitches at rest.
+    static final double TURRET_DIRECTION = 1.0; // 1.0 = stick right turns turret right. If it goes the wrong way, set to -1.0
+
+    /* ---------------- RAMP LIMIT ---------------- */
+    // The ramp may only travel about 40 degrees total because the hardware can't go further.
+    static final double SERVO_RANGE_DEG = 270.0; // TODO: full travel of YOUR servo (REV smart servo = 270, goBILDA 2000 series = 300, standard = 180)
+    static final double RAMP_MAX_DEG    = 40.0;  // hard limit
+    static final double RAMP_MIN_POS    = 0.0;   // TODO: servo position where the ramp is fully down
+    static final double RAMP_MAX_POS    = RAMP_MIN_POS + (RAMP_MAX_DEG / SERVO_RANGE_DEG); // about 0.15 if range is 270
+    // If the ramp moves the wrong way (goes DOWN when it should go UP and hits something),
+    // set RAMP_MIN_POS to 1.0 and change RAMP_MAX_POS to RAMP_MIN_POS - (RAMP_MAX_DEG / SERVO_RANGE_DEG).
+    static final double RAMP_RATE       = 0.005; // how fast the stick moves the ramp per loop
+
+    /* ---------------- OTHER (stick deadzone, turn speed and motor powers are in RobotConfig.java) ---------------- */
+    // Flywheel speed in percent (0 to 100). D-pad right/left change it by 1, up/down by 5. Starts at 50%.
+    static final int SMALL_STEP_PERCENT = 1;
+    static final int BIG_STEP_PERCENT = 5;
+    static final double TRIGGER_THRESHOLD = 0.9; // right trigger must be pushed (almost) ALL the way down
+
+    /* ---------------- HARDWARE ---------------- */
+    Follower follower;
+    DcMotor turretMotor;
+    // Servo rampServo;   // RAMP COMMENTED OUT FOR TESTING
+    DcMotorEx flywheel;
+    FlywheelPIDF flywheelPIDF;
+    DcMotor intakeMotor;
+    DcMotor feedingMotor;
+
+    /* ---------------- STATE ---------------- */
+    double turretPos = TURRET_CENTER;
+    double turretTargetDeg = 0;    // where the turret is told to face (degrees, 0 = straight ahead, right = positive)
+    int turretZeroTicks = 0;       // encoder reading for straight ahead (always 0: INIT resets it, so start the turret straight ahead)
+    double rampPos = RAMP_MIN_POS;
+    boolean flywheelOn = false;
+    int flywheelPercent = 50;
+    boolean flywheelToggleReady = true;
+    boolean dpadReady = true;
+    boolean intakeOn = false;
+    boolean intakeToggleReady = true;
+
+    @Override
+    public void init() {
+        // Drivetrain through Pedro (uses Constants.java, same as RedTeleOp)
+        follower = Constants.create(hardwareMap);
+        follower.setPose(new Pose(0, 0, 0));
+
+        // Turret motor: encoder + RUN_TO_POSITION, BRAKE so it holds its direction
+        turretMotor = hardwareMap.dcMotor.get(TURRET_MOTOR_NAME);
+        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);   // turret must be facing straight ahead at INIT
+        turretMotor.setTargetPosition(0);
+        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        turretMotor.setPower(TURRET_MAX_POWER);
+        // rampServo   = hardwareMap.get(Servo.class, RAMP_SERVO_NAME);   // RAMP COMMENTED OUT FOR TESTING
+        // rampServo.setDirection(Servo.Direction.FORWARD);   // RAMP COMMENTED OUT
+        // rampServo.setPosition(RAMP_MIN_POS);   // RAMP COMMENTED OUT
+
+        // Flywheel
+        flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
+        flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        // Same as RedTeleOp: reverse the motor so the shooting direction is positive power and positive RPM.
+        flywheel.setDirection(FLYWHEEL_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
+        flywheel.setPower(0);
+        flywheelPIDF = new FlywheelPIDF(flywheel); // kP kI kD kF come from RobotConfig (FLYWHEEL_P/I/D/F)
+
+        // Intake
+        intakeMotor = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
+        intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        intakeMotor.setPower(0);
+
+        // Feeding motor
+        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
+        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        feedingMotor.setPower(0);
+
+        telemetry.addLine("Turret Test ready.");
+        telemetry.addLine("GP1: drive | GP2 R-stick: aim turret | GP2 L-stick: ramp | GP2 A: flywheel | GP2 B: intake | GP2 X: (unused)");
+        telemetry.update();
+    }
+
+    @Override
+    public void loop() {
+        /* -------- DRIVE (gamepad1) -------- */
+        double y  = -gamepad1.left_stick_y;
+        double x  =  gamepad1.left_stick_x;
+        double rx =  gamepad1.right_stick_x * TURN_SCALE;
+        follower.manual(y, -x, -rx);   // same call RedTeleOp uses
+        follower.update();
+
+        /* -------- TURRET (gamepad2 right stick = the direction the turret faces) -------- */
+        double turretNowDeg = TURRET_MOTOR_DIRECTION * (turretMotor.getCurrentPosition() - turretZeroTicks) / TICKS_PER_TURRET_DEG;
+        double sx = gamepad2.right_stick_x;
+        double sy = -gamepad2.right_stick_y;   // up on the stick = positive
+        if (Math.hypot(sx, sy) > TURRET_STICK_DEADZONE) {
+            // 0 = up (straight ahead), 90 = right, -90 = left, 180 = down
+            double angle = Math.toDegrees(Math.atan2(sx, sy));
+            // Same direction can be reached two ways around (e.g. 180 and -180). Take whichever is closer to where the
+            // turret is now, as long as it is inside the +/-180 limit.
+            double alt = angle > 0 ? angle - 360 : angle + 360;
+            if (Math.abs(alt) <= TURRET_LIMIT_ANGLE && Math.abs(alt - turretNowDeg) < Math.abs(angle - turretNowDeg)) angle = alt;
+            turretTargetDeg = Range.clip(angle, -TURRET_LIMIT_ANGLE, TURRET_LIMIT_ANGLE);
+        }   // inside the deadzone: keep holding the last direction
+        int targetTicks = turretZeroTicks + (int) Math.round(TURRET_MOTOR_DIRECTION * turretTargetDeg * TICKS_PER_TURRET_DEG);
+        turretMotor.setTargetPosition(targetTicks);
+        turretMotor.setPower(TURRET_MAX_POWER);
+
+        // RAMP COMMENTED OUT FOR TESTING
+        // if (gamepad2.x) rampPos = RAMP_MIN_POS;
+        // double lift = Math.abs(gamepad2.left_stick_y) > STICK_DEADZONE ? -gamepad2.left_stick_y : 0;
+        // rampPos = rampPos + lift * RAMP_RATE;
+        // rampPos = Range.clip(rampPos, Math.min(RAMP_MIN_POS, RAMP_MAX_POS), Math.max(RAMP_MIN_POS, RAMP_MAX_POS));
+        // rampServo.setPosition(rampPos);
+
+        /* -------- FLYWHEEL (gamepad2 A toggles) -------- */
+        if (!gamepad2.a) flywheelToggleReady = true;
+        if (gamepad2.a && flywheelToggleReady) {
+            flywheelOn = !flywheelOn;
+            flywheelToggleReady = false;
+        }
+        // One step per press: right/left = 1%, up/down = 5%. Holding a button does not repeat.
+        boolean dpadHeld = gamepad2.dpad_up || gamepad2.dpad_down || gamepad2.dpad_left || gamepad2.dpad_right;
+        if (!dpadHeld) dpadReady = true;
+        if (dpadHeld && dpadReady) {
+            int step = gamepad2.dpad_up ? BIG_STEP_PERCENT : gamepad2.dpad_down ? -BIG_STEP_PERCENT
+                    : gamepad2.dpad_right ? SMALL_STEP_PERCENT : -SMALL_STEP_PERCENT;
+            flywheelPercent = Math.max(0, Math.min(100, flywheelPercent + step));
+            dpadReady = false;
+        }
+        // Target speed = the D-pad percent. Later, odometry can replace this with the RPM for the distance to the CELL.
+        double targetRpm = flywheelPercent / 100.0 * FLYWHEEL_MAX_RPM;
+        flywheel.setPower(flywheelPIDF.pidf(flywheelOn ? targetRpm : 0));
+
+        /* -------- INTAKE (gamepad2 B toggles) -------- */
+        if (!gamepad2.b) intakeToggleReady = true;
+        if (gamepad2.b && intakeToggleReady) {
+            intakeOn = !intakeOn;
+            intakeToggleReady = false;
+        }
+        /* -------- FEEDING MOTOR (gamepad2 RIGHT TRIGGER, hold all the way down) -------- */
+        // While the trigger is pushed past TRIGGER_THRESHOLD: feeding motor AND intake run at full power.
+        // Let go and the feeding motor stops; the intake goes back to whatever the B toggle says.
+        boolean feeding = gamepad2.right_trigger > TRIGGER_THRESHOLD;
+        feedingMotor.setPower(feeding ? FEED_POWER : 0);
+        intakeMotor.setPower((intakeOn || feeding) ? INTAKE_MOTOR_POWER : 0);
+
+        /* -------- TELEMETRY -------- */
+        telemetry.addData("Turret", "target %.0f deg, now %.0f deg (0 = ahead, right = +)", turretTargetDeg, turretNowDeg);
+        // telemetry.addData("Ramp pos", "%.3f (about %.0f deg of travel)", rampPos,   // RAMP COMMENTED OUT
+        //         Math.abs(rampPos - RAMP_MIN_POS) * SERVO_RANGE_DEG);
+        telemetry.addData("Flywheel", flywheelOn ? "ON" : "OFF");
+        telemetry.addData("Flywheel target", "%d%% = %.0f RPM", flywheelPercent, targetRpm);
+        telemetry.addData("Intake", (intakeOn || feeding) ? "ON" : "OFF");
+        telemetry.addData("Feeding motor", feeding ? "ON" : "OFF");
+        telemetry.addData("Flywheel actual RPM", "%.0f", flywheelPIDF.rpm());
+        telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        if (flywheel != null) flywheel.setPower(0);
+        if (intakeMotor != null) intakeMotor.setPower(0);
+        if (feedingMotor != null) feedingMotor.setPower(0);
+        if (follower != null) {
+            follower.stop();
+            follower.update();
+        }
+    }
+}

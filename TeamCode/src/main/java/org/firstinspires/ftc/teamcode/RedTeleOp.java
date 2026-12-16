@@ -144,18 +144,8 @@ public class RedTeleOp extends OpMode {
         Pose pose = follower.pose();
         TurretAim.Result aim = TurretAim.aim(pose.x(), pose.y(), pose.heading(), alliance());
 
-        /* -------- TURRET (gamepad2 right stick X) -------- */
-        double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
-        double stickX = gamepad2.right_stick_x;
-        if (Math.abs(stickX) < TURRET_STICK_DEADZONE) {
-            turretMoveDir = 0;                                  // released: stop, and the next push picks a fresh direction
-        } else {
-            if (turretMoveDir == 0) turretMoveDir = stickX > 0 ? 1 : -1;
-            // Past the limit in the direction it is moving: spin the other way instead.
-            if (turretMoveDir > 0 && turretDeg >= TURRET_MAX_DEG) turretMoveDir = -1;
-            else if (turretMoveDir < 0 && turretDeg <= -TURRET_MAX_DEG) turretMoveDir = 1;
-        }
-        turretMotor.setPower(turretMoveDir * TURRET_MOTOR_POWER);
+        /* -------- TURRET (gamepad2 right stick X; autoAimTest overrides this) -------- */
+        updateTurret(pose);
 
         /* -------- BACKSPIN RAMP (gamepad2 bumpers: right = up, left = down, hold) -------- */
         double dt = Math.min(backspinTimer.seconds(), 0.1);
@@ -214,8 +204,6 @@ public class RedTeleOp extends OpMode {
         ramp.update();
 
         /* -------- TELEMETRY -------- */
-        telemetry.addData("Turret", "%.0f deg from start (limit +/-%.0f), %s", turretDeg, TURRET_MAX_DEG,
-                turretMoveDir == 0 ? "stopped" : turretMoveDir > 0 ? "turning right" : "turning left");
         telemetry.addData("Backspin ramp", Double.isNaN(backspinPos) ? "not moved yet" : String.format("%.3f", backspinPos));
         telemetry.addData("Flywheel", flywheelOn ? "ON" : "OFF");
         telemetry.addData("Flywheel speed", "%d%% = %.0f RPM target, %.0f actual%s", flywheelPercent, targetRpm, currentRpm,
@@ -227,6 +215,23 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Distance", "%.1f in (flywheel shaft to %s CELL)", aim.distanceIn, aim.targetFar ? "far" : "audience");
         telemetry.addData("Robot pose", "x %.1f  y %.1f  heading %.0f deg", pose.x(), pose.y(), Math.toDegrees(pose.heading()));
         telemetry.update();
+    }
+
+    /** Turret by hand: gamepad 2 right stick X. Adds its own telemetry line. */
+    void updateTurret(Pose pose) {
+        double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
+        double stickX = gamepad2.right_stick_x;
+        if (Math.abs(stickX) < TURRET_STICK_DEADZONE) {
+            turretMoveDir = 0;                                  // released: stop, and the next push picks a fresh direction
+        } else {
+            if (turretMoveDir == 0) turretMoveDir = stickX > 0 ? 1 : -1;
+            // Past the limit in the direction it is moving: spin the other way instead.
+            if (turretMoveDir > 0 && turretDeg >= TURRET_MAX_DEG) turretMoveDir = -1;
+            else if (turretMoveDir < 0 && turretDeg <= -TURRET_MAX_DEG) turretMoveDir = 1;
+        }
+        turretMotor.setPower(turretMoveDir * TURRET_MOTOR_POWER);
+        telemetry.addData("Turret", "%.0f deg from start (limit +/-%.0f), %s", turretDeg, TURRET_MAX_DEG,
+                turretMoveDir == 0 ? "stopped" : turretMoveDir > 0 ? "turning right" : "turning left");
     }
 
     /* ---------------- INTAKE HELPERS ---------------- */
