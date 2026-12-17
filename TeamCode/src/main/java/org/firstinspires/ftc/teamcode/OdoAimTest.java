@@ -4,7 +4,6 @@ import static org.firstinspires.ftc.teamcode.RobotConfig.*;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.util.Range;
 
 /**
  * odoAimTest - Red TeleOp with the turret aiming itself at one fixed point on the field, using odometry only.
@@ -20,9 +19,20 @@ import com.qualcomm.robotcore.util.Range;
  *   2026-12-16: robot driven from the park corner start (72, 12) to under the HIVE read x -8.5, y 74.0 on the
  *   Driver Hub. The HIVE top is about 40 in above the turret: that matters for flywheel speed, not for the turret angle.
  *
+ * TURRET ANGLES: + = RIGHT (clockwise from above), 0 = straight ahead at INIT, like the team build site
+ *   (upgrade.torquetyrants.org/#turret), which lists the hard stops at -41.9 (left) and +252.9 (right).
+ *   The aim picks the angle (or that angle +-360) that fits inside the allowed range and is nearest to where the turret is,
+ *   so it goes the long way round when the short way is blocked. A target inside the blind zone (more than MAX_LEFT_DEG
+ *   left and past MAX_RIGHT_DEG - 360) cannot be reached: the turret waits at the nearer limit and says OUT OF REACH.
+ *
+ * FIRST: MEASURE TICKS PER DEGREE (aim stays OFF until TICKS_MEASURED = true)
+ *   1. Turret straight ahead, INIT, START. 2. Push the right stick RIGHT: the turret must turn RIGHT and "ticks" must go UP.
+ *      If either is backwards, stop and tell the programmer. 3. Turn it exactly 90 degrees right (use a square), read
+ *      "ticks". 4. Set TICKS_PER_DEG = ticks / 90 below and TICKS_MEASURED = true.
+ *
  * TURRET CONTROLS (the rest are Red TeleOp's, see RedTeleOp.java)
- *   Gamepad 2 RIGHT STICK BUTTON: aim ON / OFF (starts ON)
- *   Gamepad 2 right stick X     : turn the turret by hand, ONLY while the aim is OFF
+ *   Gamepad 2 RIGHT STICK BUTTON: aim ON / OFF (starts ON once TICKS_MEASURED is true)
+ *   Gamepad 2 right stick X     : turn the turret by hand, ONLY while the aim is OFF (still kept inside the limits)
  */
 @TeleOp(name = "odoAimTest")
 public class OdoAimTest extends RedTeleOp {
@@ -30,19 +40,26 @@ public class OdoAimTest extends RedTeleOp {
     /* ---------------- AIM POINT (field inches, same coordinates as "Robot pose" on the Driver Hub) ---------------- */
     static final double AIM_X = -8.5;
     static final double AIM_Y = 74.0;
-    // 2026-12-16 test: at -1.0 the turret turned AWAY from the HIVE, so back to 1.0. Use -1.0 if it turns away again.
-    static final double AIM_SIGN = 1.0;
-    // How far the turret may turn each way from the start in this test. The wires are too short for 180, so this is
-    // smaller than RobotConfig.TURRET_MAX_DEG. Raise it only if the wires allow.
-    static final double AIM_LIMIT_DEG = 90.0;
 
-    boolean aimOn = true;
+    /* ---------------- TURRET MEASUREMENTS (+ = right) ---------------- */
+    // 2026-12-16: with RobotConfig's 537.7*4/360 the turret went about 180 deg when the code thought about 50, so this
+    // number is wrong. Measure it (see the header), then set TICKS_MEASURED = true.
+    static double TICKS_PER_DEG = TURRET_TICKS_PER_DEG;
+    static final boolean TICKS_MEASURED = false;
+    // Hard stops from the build site, minus a safety margin. MAX_RIGHT_DEG is also kept short for the wires: raise it
+    // toward 247.9 only once the wires are long enough.
+    static final double STOP_MARGIN_DEG = 5.0;
+    static final double MAX_LEFT_DEG  = 41.9 - STOP_MARGIN_DEG;   // 36.9 deg left
+    static final double MAX_RIGHT_DEG = 150.0;                    // TODO wires: hard stop is 252.9
+
+    boolean aimOn = TICKS_MEASURED;
     boolean aimToggleReady = true;
 
     @Override
     public void init() {
         super.init();
         telemetry.addLine(String.format("odoAimTest: turret aims at (%.1f, %.1f). Turret must face straight ahead now.", AIM_X, AIM_Y));
+        if (!TICKS_MEASURED) telemetry.addLine("TICKS_PER_DEG not measured yet: aim is OFF. See OdoAimTest.java header.");
         telemetry.update();
     }
 
@@ -50,46 +67,59 @@ public class OdoAimTest extends RedTeleOp {
     void updateTurret(Pose pose) {
         if (!gamepad2.right_stick_button) aimToggleReady = true;
         if (gamepad2.right_stick_button && aimToggleReady) {
-            aimOn = !aimOn;
+            aimOn = TICKS_MEASURED && !aimOn; // stays OFF until measured
             aimToggleReady = false;
         }
 
-        // Turret angle, + = LEFT (counter-clockwise). The encoder counts up turning RIGHT (positive power).
-        double turretLeftDeg = -turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
+        // Turret angle, + = RIGHT. TURRET_DIRECTION makes the encoder count up when the turret turns right.
+        int ticks = turretMotor.getCurrentPosition();
+        double turretDeg = ticks / TICKS_PER_DEG;
 
-        // Field angle to the aim point, minus the robot heading = turret angle needed (+ = left), wrapped to -180..180.
-        // Measure from the turret pivot, not the robot center (TurretAim.PIVOT_*: 5.5 in behind center, TODO re-measure).
+        // Angle from the turret pivot to the aim point, relative to the robot's front, + = right.
         double h = pose.heading();
         double px = pose.x() + TurretAim.PIVOT_FORWARD_IN * Math.cos(h) - TurretAim.PIVOT_LEFT_IN * Math.sin(h);
         double py = pose.y() + TurretAim.PIVOT_FORWARD_IN * Math.sin(h) + TurretAim.PIVOT_LEFT_IN * Math.cos(h);
         double dx = AIM_X - px;
         double dy = AIM_Y - py;
-        double fieldDeg = Math.toDegrees(Math.atan2(dy, dx));
-        double wanted = AIM_SIGN * wrapDeg(fieldDeg - Math.toDegrees(pose.heading()));
-        double targetLeftDeg = Range.clip(wanted, -AIM_LIMIT_DEG, AIM_LIMIT_DEG);
+        double wantedRight = -wrapDeg(Math.toDegrees(Math.atan2(dy, dx)) - Math.toDegrees(h)); // field angles are + = left
         double distanceIn = Math.hypot(dx, dy);
+
+        // Pick wanted, wanted+360 or wanted-360: inside the range and nearest the turret. None fits = blind zone.
+        double target = Double.NaN;
+        for (double c : new double[] {wantedRight, wantedRight + 360, wantedRight - 360}) {
+            if (c >= -MAX_LEFT_DEG && c <= MAX_RIGHT_DEG && (Double.isNaN(target) || Math.abs(c - turretDeg) < Math.abs(target - turretDeg))) {
+                target = c;
+            }
+        }
+        boolean reachable = !Double.isNaN(target);
+        if (!reachable) { // wait at whichever limit is the smaller turn away from the target direction
+            double toLeft = Math.abs(wrapDeg(wantedRight + MAX_LEFT_DEG));
+            double toRight = Math.abs(wrapDeg(wantedRight - MAX_RIGHT_DEG));
+            target = toLeft < toRight ? -MAX_LEFT_DEG : MAX_RIGHT_DEG;
+        }
 
         double power;
         String mode;
         if (aimOn) {
-            power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg); // positive power turns RIGHT; the stick is ignored
-            mode = power == 0 ? "AIM ON, on target" : "AIM ON, aiming";
+            power = -HiveTags.aimPower(target - turretDeg); // aimPower takes + = left; positive power turns RIGHT
+            mode = !reachable ? "AIM ON, OUT OF REACH: turn the robot" : power == 0 ? "AIM ON, on target" : "AIM ON, aiming";
         } else if (Math.abs(gamepad2.right_stick_x) > TURRET_STICK_DEADZONE) {
             power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
-            mode = "AIM OFF (R-stick button), by hand";
+            mode = "AIM OFF, by hand";
         } else {
             power = 0;
-            mode = "AIM OFF (R-stick button), stick to turn";
+            mode = TICKS_MEASURED ? "AIM OFF (R-stick button)" : "AIM OFF: measure TICKS_PER_DEG first";
         }
-        // Never past +-AIM_LIMIT_DEG from the start (also by hand), so the wires are not pulled.
-        if ((power > 0 && -turretLeftDeg >= AIM_LIMIT_DEG) || (power < 0 && -turretLeftDeg <= -AIM_LIMIT_DEG)) {
+        // Never past the limits, also by hand.
+        if ((power > 0 && turretDeg >= MAX_RIGHT_DEG) || (power < 0 && turretDeg <= -MAX_LEFT_DEG)) {
             power = 0;
             mode += " (at the limit)";
         }
         turretMotor.setPower(power);
 
-        telemetry.addData("Turret", "%s, now %.1f deg, target %.1f deg (+ = left), power %.2f", mode, turretLeftDeg, targetLeftDeg, power);
-        telemetry.addData("Aim point", "(%.1f, %.1f), %.1f in away", AIM_X, AIM_Y, distanceIn);
+        telemetry.addData("Turret", "%s, now %.1f deg, target %.1f deg (+ = right), power %.2f", mode, turretDeg, target, power);
+        telemetry.addData("Turret ticks", "%d (TICKS_PER_DEG %.3f%s)", ticks, TICKS_PER_DEG, TICKS_MEASURED ? "" : ", NOT measured");
+        telemetry.addData("Aim point", "(%.1f, %.1f), %.1f in away, wanted %.1f deg (+ = right)", AIM_X, AIM_Y, distanceIn, wantedRight);
     }
 
     /** Wraps an angle in degrees to -180..180. */
