@@ -52,6 +52,13 @@ public class OdoAimTest extends RedTeleOp {
     static final double MAX_LEFT_DEG  = 41.9 - STOP_MARGIN_DEG;   // 36.9 deg left
     static final double MAX_RIGHT_DEG = 150.0;                    // TODO wires: hard stop is 252.9
 
+    // Encoder watchdog: if the turret gets power but the ticks do not change for this long, the encoder is not counting
+    // (2026-12-16: ticks stayed 0 at 90 deg left and right). Power is cut so the turret cannot pull the wires.
+    static final double NO_COUNT_SECONDS = 0.5;
+    int lastTicks = 0;
+    double poweredSince = -1;   // runtime when power started without the ticks changing, -1 = not powered
+    boolean encoderDead = false;
+
     boolean aimOn = TICKS_MEASURED;
     boolean aimToggleReady = true;
 
@@ -114,6 +121,18 @@ public class OdoAimTest extends RedTeleOp {
         if ((power > 0 && turretDeg >= MAX_RIGHT_DEG) || (power < 0 && turretDeg <= -MAX_LEFT_DEG)) {
             power = 0;
             mode += " (at the limit)";
+        }
+        // Watchdog: power on but no tick change for NO_COUNT_SECONDS = encoder not counting. Stop until restart.
+        if (power != 0 && ticks == lastTicks) {
+            if (poweredSince < 0) poweredSince = getRuntime();
+            else if (getRuntime() - poweredSince > NO_COUNT_SECONDS) encoderDead = true;
+        } else {
+            poweredSince = -1;
+        }
+        lastTicks = ticks;
+        if (encoderDead) {
+            power = 0;
+            mode = "STOPPED: turret encoder not counting (check the encoder cable on the turretmotor port)";
         }
         turretMotor.setPower(power);
 
