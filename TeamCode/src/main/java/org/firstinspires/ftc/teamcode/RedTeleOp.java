@@ -173,7 +173,7 @@ public class RedTeleOp extends OpMode {
             flywheelPercent = Math.max(0, Math.min(100, flywheelPercent + step));
             dpadReady = false;
         }
-        if (gamepad2.y) { // snap to the shot table RPM for this distance
+        if (shotTableButton()) { // snap to the shot table RPM for this distance
             flywheelPercent = (int) Math.round(Range.clip(shotRpm(aim.distanceIn) / FLYWHEEL_MAX_RPM * 100, 0, 100));
         }
         double targetRpm = flywheelPercent / 100.0 * FLYWHEEL_MAX_RPM;
@@ -232,6 +232,11 @@ public class RedTeleOp extends OpMode {
         turretMotor.setPower(turretMoveDir * TURRET_MOTOR_POWER);
         telemetry.addData("Turret", "%.0f deg from start (limit +/-%.0f), %s", turretDeg, TURRET_MAX_DEG,
                 turretMoveDir == 0 ? "stopped" : turretMoveDir > 0 ? "turning right" : "turning left");
+    }
+
+    /** Button that snaps the flywheel to the shot table RPM. odoAimTest moves it, because it uses Y for the aim. */
+    boolean shotTableButton() {
+        return gamepad2.y;
     }
 
     /* ---------------- INTAKE HELPERS ---------------- */
