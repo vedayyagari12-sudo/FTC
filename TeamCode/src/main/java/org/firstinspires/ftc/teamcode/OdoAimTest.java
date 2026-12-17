@@ -55,7 +55,9 @@ public class OdoAimTest extends RedTeleOp {
     // Encoder watchdog: if the turret gets power but the ticks do not change for this long, the encoder is not counting
     // (2026-12-16: ticks stayed 0 at 90 deg left and right). Power is cut so the turret cannot pull the wires.
     static final double NO_COUNT_SECONDS = 0.5;
-    int lastTicks = 0;
+    // "Not counting" = less than MIN_COUNT_TICKS of change. A half-working encoder flickers between 0 and 1.
+    static final int MIN_COUNT_TICKS = 5;
+    int ticksAtPowerStart = 0;
     double poweredSince = -1;   // runtime when power started without the ticks changing, -1 = not powered
     boolean encoderDead = false;
 
@@ -123,13 +125,14 @@ public class OdoAimTest extends RedTeleOp {
             mode += " (at the limit)";
         }
         // Watchdog: power on but no tick change for NO_COUNT_SECONDS = encoder not counting. Stop until restart.
-        if (power != 0 && ticks == lastTicks) {
-            if (poweredSince < 0) poweredSince = getRuntime();
-            else if (getRuntime() - poweredSince > NO_COUNT_SECONDS) encoderDead = true;
-        } else {
+        if (power == 0) {
             poweredSince = -1;
+        } else if (poweredSince < 0 || Math.abs(ticks - ticksAtPowerStart) >= MIN_COUNT_TICKS) {
+            poweredSince = getRuntime();          // just started, or the encoder really moved: restart the clock
+            ticksAtPowerStart = ticks;
+        } else if (getRuntime() - poweredSince > NO_COUNT_SECONDS) {
+            encoderDead = true;
         }
-        lastTicks = ticks;
         if (encoderDead) {
             power = 0;
             mode = "STOPPED: turret encoder not counting (check the encoder cable on the turretmotor port)";
