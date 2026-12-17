@@ -30,6 +30,9 @@ public class OdoAimTest extends RedTeleOp {
     /* ---------------- AIM POINT (field inches, same coordinates as "Robot pose" on the Driver Hub) ---------------- */
     static final double AIM_X = -8.5;
     static final double AIM_Y = 74.0;
+    // 2026-12-16 test: from the start the turret turned LEFT but the HIVE is to the robot's RIGHT (driving toward it
+    // made x go DOWN), so the field x axis points to the robot's left here. -1 flips the aim side. Use 1.0 to undo.
+    static final double AIM_SIGN = -1.0;
 
     boolean aimOn = true;
     boolean aimToggleReady = true;
@@ -56,7 +59,7 @@ public class OdoAimTest extends RedTeleOp {
         double dx = AIM_X - pose.x();
         double dy = AIM_Y - pose.y();
         double fieldDeg = Math.toDegrees(Math.atan2(dy, dx));
-        double wanted = wrapDeg(fieldDeg - Math.toDegrees(pose.heading()));
+        double wanted = AIM_SIGN * wrapDeg(fieldDeg - Math.toDegrees(pose.heading()));
         double targetLeftDeg = Range.clip(wanted, -TURRET_MAX_DEG, TURRET_MAX_DEG);
         double distanceIn = Math.hypot(dx, dy);
 
