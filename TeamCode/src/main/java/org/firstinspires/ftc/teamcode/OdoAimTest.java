@@ -21,9 +21,8 @@ import com.qualcomm.robotcore.util.Range;
  *   Driver Hub. The HIVE top is about 40 in above the turret: that matters for flywheel speed, not for the turret angle.
  *
  * TURRET CONTROLS (the rest are Red TeleOp's, see RedTeleOp.java)
- *   Gamepad 2 Y                 : aim ON / OFF (starts ON)
+ *   Gamepad 2 RIGHT STICK BUTTON: aim ON / OFF (starts ON)
  *   Gamepad 2 right stick X     : turn the turret by hand, ONLY while the aim is OFF
- *   Gamepad 2 RIGHT STICK BUTTON: flywheel speed from the shot table (Y does this in Red TeleOp)
  */
 @TeleOp(name = "odoAimTest")
 public class OdoAimTest extends RedTeleOp {
@@ -44,8 +43,8 @@ public class OdoAimTest extends RedTeleOp {
 
     @Override
     void updateTurret(Pose pose) {
-        if (!gamepad2.y) aimToggleReady = true;
-        if (gamepad2.y && aimToggleReady) {
+        if (!gamepad2.right_stick_button) aimToggleReady = true;
+        if (gamepad2.right_stick_button && aimToggleReady) {
             aimOn = !aimOn;
             aimToggleReady = false;
         }
@@ -68,10 +67,10 @@ public class OdoAimTest extends RedTeleOp {
             mode = power == 0 ? "AIM ON, on target" : "AIM ON, aiming";
         } else if (Math.abs(gamepad2.right_stick_x) > TURRET_STICK_DEADZONE) {
             power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
-            mode = "AIM OFF (Y), by hand";
+            mode = "AIM OFF (R-stick button), by hand";
         } else {
             power = 0;
-            mode = "AIM OFF (Y), stick to turn";
+            mode = "AIM OFF (R-stick button), stick to turn";
         }
         // Never past +-TURRET_MAX_DEG from the start, so the wires do not wrap.
         if ((power > 0 && -turretLeftDeg >= TURRET_MAX_DEG) || (power < 0 && -turretLeftDeg <= -TURRET_MAX_DEG)) {
@@ -82,12 +81,6 @@ public class OdoAimTest extends RedTeleOp {
 
         telemetry.addData("Turret", "%s, now %.1f deg, target %.1f deg (+ = left), power %.2f", mode, turretLeftDeg, targetLeftDeg, power);
         telemetry.addData("Aim point", "(%.1f, %.1f), %.1f in away", AIM_X, AIM_Y, distanceIn);
-    }
-
-    /** Y is the aim toggle here, so the shot table moves to the right stick button. */
-    @Override
-    boolean shotTableButton() {
-        return gamepad2.right_stick_button;
     }
 
     /** Wraps an angle in degrees to -180..180. */
