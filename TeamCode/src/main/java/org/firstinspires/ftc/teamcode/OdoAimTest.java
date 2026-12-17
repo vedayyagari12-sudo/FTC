@@ -30,9 +30,11 @@ public class OdoAimTest extends RedTeleOp {
     /* ---------------- AIM POINT (field inches, same coordinates as "Robot pose" on the Driver Hub) ---------------- */
     static final double AIM_X = -8.5;
     static final double AIM_Y = 74.0;
-    // 2026-12-16 test: from the start the turret turned AWAY from the HIVE (HIVE is on the robot's left).
-    // -1 makes it turn the other way, toward the HIVE. Use 1.0 to undo.
-    static final double AIM_SIGN = -1.0;
+    // 2026-12-16 test: at -1.0 the turret turned AWAY from the HIVE, so back to 1.0. Use -1.0 if it turns away again.
+    static final double AIM_SIGN = 1.0;
+    // How far the turret may turn each way from the start in this test. The wires are too short for 180, so this is
+    // smaller than RobotConfig.TURRET_MAX_DEG. Raise it only if the wires allow.
+    static final double AIM_LIMIT_DEG = 90.0;
 
     boolean aimOn = true;
     boolean aimToggleReady = true;
@@ -64,7 +66,7 @@ public class OdoAimTest extends RedTeleOp {
         double dy = AIM_Y - py;
         double fieldDeg = Math.toDegrees(Math.atan2(dy, dx));
         double wanted = AIM_SIGN * wrapDeg(fieldDeg - Math.toDegrees(pose.heading()));
-        double targetLeftDeg = Range.clip(wanted, -TURRET_MAX_DEG, TURRET_MAX_DEG);
+        double targetLeftDeg = Range.clip(wanted, -AIM_LIMIT_DEG, AIM_LIMIT_DEG);
         double distanceIn = Math.hypot(dx, dy);
 
         double power;
@@ -79,8 +81,8 @@ public class OdoAimTest extends RedTeleOp {
             power = 0;
             mode = "AIM OFF (R-stick button), stick to turn";
         }
-        // Never past +-TURRET_MAX_DEG from the start, so the wires do not wrap.
-        if ((power > 0 && -turretLeftDeg >= TURRET_MAX_DEG) || (power < 0 && -turretLeftDeg <= -TURRET_MAX_DEG)) {
+        // Never past +-AIM_LIMIT_DEG from the start (also by hand), so the wires are not pulled.
+        if ((power > 0 && -turretLeftDeg >= AIM_LIMIT_DEG) || (power < 0 && -turretLeftDeg <= -AIM_LIMIT_DEG)) {
             power = 0;
             mode += " (at the limit)";
         }
