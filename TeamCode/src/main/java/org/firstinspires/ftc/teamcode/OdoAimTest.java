@@ -56,8 +56,12 @@ public class OdoAimTest extends RedTeleOp {
         double turretLeftDeg = -turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
 
         // Field angle to the aim point, minus the robot heading = turret angle needed (+ = left), wrapped to -180..180.
-        double dx = AIM_X - pose.x();
-        double dy = AIM_Y - pose.y();
+        // Measure from the turret pivot, not the robot center (TurretAim.PIVOT_*: 5.5 in behind center, TODO re-measure).
+        double h = pose.heading();
+        double px = pose.x() + TurretAim.PIVOT_FORWARD_IN * Math.cos(h) - TurretAim.PIVOT_LEFT_IN * Math.sin(h);
+        double py = pose.y() + TurretAim.PIVOT_FORWARD_IN * Math.sin(h) + TurretAim.PIVOT_LEFT_IN * Math.cos(h);
+        double dx = AIM_X - px;
+        double dy = AIM_Y - py;
         double fieldDeg = Math.toDegrees(Math.atan2(dy, dx));
         double wanted = AIM_SIGN * wrapDeg(fieldDeg - Math.toDegrees(pose.heading()));
         double targetLeftDeg = Range.clip(wanted, -TURRET_MAX_DEG, TURRET_MAX_DEG);
