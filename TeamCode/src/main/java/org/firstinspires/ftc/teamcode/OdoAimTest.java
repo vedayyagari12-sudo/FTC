@@ -5,6 +5,11 @@ import static org.firstinspires.ftc.teamcode.RobotConfig.*;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * odoAimTest - Red TeleOp with the turret aiming itself at one fixed point on the field, using odometry only.
  * Every other control (drive, flywheel, intake, shooting, flower ramp, backspin ramp, ...) is exactly Red TeleOp's,
@@ -29,6 +34,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  *   1. Turret straight ahead, INIT, START. 2. Push the right stick RIGHT: the turret must turn RIGHT and "ticks" must go UP.
  *      If either is backwards, stop and tell the programmer. 3. Turn it exactly 90 degrees right (use a square), read
  *      "ticks". 4. Set TICKS_PER_DEG = ticks / 90 below and TICKS_MEASURED = true.
+ *
+ * APRILTAG DRIFT OFFSET (like the top teams: odometry always aims, the tags fix the drift)
+ *   The turret always aims at the HIVE from odometry. When the webcam (on the turret) sees a HIVE CELL's tags, the
+ *   difference between where the tags are and where odometry says the HIVE is becomes tagOffsetDeg. It is smoothed
+ *   (TAG_BLEND) and KEPT when the tags leave view, so odometry drift stays corrected. Offsets bigger than
+ *   MAX_TAG_OFFSET_DEG are ignored (wrong CELL or a bad read). Needs a working turret encoder and TICKS_MEASURED = true.
+ *   Gamepad 2 LEFT STICK BUTTON clears the offset (back to odometry only).
  *
  * TURRET CONTROLS (the rest are Red TeleOp's, see RedTeleOp.java)
  *   Gamepad 2 RIGHT STICK BUTTON: aim ON / OFF (starts ON once TICKS_MEASURED is true)
@@ -61,12 +73,21 @@ public class OdoAimTest extends RedTeleOp {
     double poweredSince = -1;   // runtime when power started without the ticks changing, -1 = not powered
     boolean encoderDead = false;
 
+    /* ---------------- APRILTAG DRIFT OFFSET ---------------- */
+    static final List<String> HIVE_CELLS = Arrays.asList(HiveTags.CELLS); // any CELL in view; TODO: our alliance only
+    static final double TAG_BLEND = 0.3;           // 0..1 per new tag reading: how fast the offset follows the tags
+    static final double MAX_TAG_OFFSET_DEG = 30.0; // bigger = probably the wrong CELL, ignored
+    HiveTags tags;
+    double tagOffsetDeg = 0;   // + = right; tag direction minus odometry direction, kept when the tags leave view
+    boolean tagOffsetSet = false;
+
     boolean aimOn = TICKS_MEASURED;
     boolean aimToggleReady = true;
 
     @Override
     public void init() {
         super.init();
+        tags = new HiveTags(hardwareMap); // opens the "Webcam"; nothing moves
         telemetry.addLine(String.format("odoAimTest: turret aims at (%.1f, %.1f). Turret must face straight ahead now.", AIM_X, AIM_Y));
         if (!TICKS_MEASURED) telemetry.addLine("TICKS_PER_DEG not measured yet: aim is OFF. See OdoAimTest.java header.");
         telemetry.update();
@@ -92,6 +113,26 @@ public class OdoAimTest extends RedTeleOp {
         double dy = AIM_Y - py;
         double wantedRight = -wrapDeg(Math.toDegrees(Math.atan2(dy, dx)) - Math.toDegrees(h)); // field angles are + = left
         double distanceIn = Math.hypot(dx, dy);
+
+        // AprilTag drift offset. The camera is on the turret, so the tags' direction from the robot's front is
+        // turretDeg - bearingDeg (bearing is + = left). Only trusted with a working, measured encoder.
+        if (gamepad2.left_stick_button) { tagOffsetDeg = 0; tagOffsetSet = false; }
+        List<AprilTagDetection> detections = tags.detections();
+        HiveTags.Cell cell = tags.bestCell(HIVE_CELLS, detections);
+        String tagNote = "no tags in view";
+        if (cell != null) {
+            double seen = wrapDeg((turretDeg - cell.bearingDeg) - wantedRight);
+            if (!TICKS_MEASURED || encoderDead) {
+                tagNote = "tags seen, offset NOT used (encoder not measured / not counting)";
+            } else if (Math.abs(seen) > MAX_TAG_OFFSET_DEG) {
+                tagNote = String.format("tags say %.1f deg off: too big, ignored", seen);
+            } else {
+                tagOffsetDeg = tagOffsetSet ? tagOffsetDeg + TAG_BLEND * (seen - tagOffsetDeg) : seen;
+                tagOffsetSet = true;
+                tagNote = String.format("TAGS: %d of 4 %s", cell.tagsSeen, cell.name);
+            }
+        }
+        wantedRight = wrapDeg(wantedRight + tagOffsetDeg);
 
         // Pick wanted, wanted+360 or wanted-360: inside the range and nearest the turret. None fits = blind zone.
         double target = Double.NaN;
@@ -141,7 +182,14 @@ public class OdoAimTest extends RedTeleOp {
 
         telemetry.addData("Turret", "%s, now %.1f deg, target %.1f deg (+ = right), power %.2f", mode, turretDeg, target, power);
         telemetry.addData("Turret ticks", "%d (TICKS_PER_DEG %.3f%s)", ticks, TICKS_PER_DEG, TICKS_MEASURED ? "" : ", NOT measured");
+        telemetry.addData("Tag offset", "%.1f deg (%s)", tagOffsetDeg, tagNote);
         telemetry.addData("Aim point", "(%.1f, %.1f), %.1f in away, wanted %.1f deg (+ = right)", AIM_X, AIM_Y, distanceIn, wantedRight);
+    }
+
+    @Override
+    public void stop() {
+        super.stop();
+        if (tags != null) tags.close();
     }
 
     /** Wraps an angle in degrees to -180..180. */
