@@ -159,7 +159,7 @@ An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the in
 
 ## 9. Shared helpers
 
-- **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
+- **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains are in `RobotConfig.java`, changed 2026-12-28 (not checked yet). The old ones (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
 - **`FlowerRamp.java`**: two servos (`rampServo`, and `rampServo2` reversed) get the same position. Nothing moves at INIT; the first `update()` after START sends the ramp up. `lower()` / `raise()` set the target and `update()` moves toward it at `SPEED`.
 - **`TurretAim.java`**: from the robot pose, the CELL on the robot's half of the field (`y >= 72` = far CELL), the turret angle (limited to 90 degrees each side) and the flat distance used by the shot table. No hardware.
 - **`HiveTags.java`**: opens `Webcam`, knows the 16 HIVE AprilTag IDs (30 to 45), finds the middle of a CELL's tag row and turns it into turret power.

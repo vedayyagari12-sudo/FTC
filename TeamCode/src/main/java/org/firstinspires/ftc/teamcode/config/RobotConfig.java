@@ -108,8 +108,9 @@ public class RobotConfig {
     // Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
     // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
     //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)
-    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0004, FLYWHEEL_D = 0;
-    public static final double FLYWHEEL_F = 0.000214;
+    // 2026-12-28: gains changed, not checked with test 3 yet. The notes above are for the old P 0.000342, I 0.0004, F 0.000214.
+    public static final double FLYWHEEL_P = 0.00320, FLYWHEEL_I = 0.000199, FLYWHEEL_D = 0;
+    public static final double FLYWHEEL_F = 0.000454;
     // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
     // shows K already converted to this voltage, so change it only if you change how you measure.
     public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;
