@@ -46,8 +46,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 @TeleOp(name = "Red TeleOp")
 public class RedTeleOp extends OpMode {
 
-    // Same steps and start as Turret Test, but starting at 45% = 2700 RPM, the speed tested at 32 in.
-    static final int START_PERCENT = 45;
+    // Same steps and start as Turret Test, but starting at 50% = 2700 RPM, the speed tested at 32 in.
+    static final int START_PERCENT = 50;
     static final int SMALL_STEP_PERCENT = 1;
     static final int BIG_STEP_PERCENT = 5;
     static final double TRIGGER_THRESHOLD = 0.9; // right trigger must be pushed (almost) ALL the way down

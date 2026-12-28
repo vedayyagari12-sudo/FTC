@@ -75,14 +75,14 @@ public class RobotConfig {
     // Flywheel (2026-12-12): goBILDA 72 mm, 15A durometer compliant wheel, belt-driven 1:1 from the motor, so wheel RPM =
     // motor RPM and the encoder ticks per wheel turn = ticks per motor-shaft turn. A counter wheel spins against the ball
     // to cut backspin; no extra motor is in the config, so it is assumed to ride the same belt (its drag is in K and tau).
-    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;  // TODO confirm the motor: bare goBILDA 5203 = 28 ticks per turn. A gearbox cartridge changes this AND FLYWHEEL_MAX_RPM
+    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;  // bare (1:1) goBILDA 5203 = 28 ticks per turn (goBILDA spec). A gearbox cartridge changes this AND FLYWHEEL_MAX_RPM
     public static final double FLYWHEEL_RPM_TOLERANCE = 100;   // "at speed" = within this many RPM of the target
     // Autos wait for the flywheel before Path 1: at least REV_MIN_MS, at most REV_TIMEOUT_MS.
     public static final double REV_MIN_MS     = 800;
     public static final double REV_TIMEOUT_MS = 3000;
-    // Flywheel speed for every auto shot: the same as this percent in Red/Blue TeleOp (60% x FLYWHEEL_MAX_RPM 6000 = 3600 RPM).
+    // Flywheel speed for every auto shot: the same as this percent in Red/Blue TeleOp (66.7% x FLYWHEEL_MAX_RPM 5400 = 3600 RPM).
     // 2026-12-13: replaces the SHOT_TABLE lookup in the autos (the table's one row, 2700, was from the old wheel).
-    public static final double AUTO_FLYWHEEL_PERCENT = 60;
+    public static final double AUTO_FLYWHEEL_PERCENT = 200.0 / 3;
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
     // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
     // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
@@ -106,8 +106,8 @@ public class RobotConfig {
     public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;
     // The integral only changes when the RPM error is smaller than this (frozen outside: no spin-up windup, kept through a ball dip).
     public static final double FLYWHEEL_I_BAND_RPM = 300;
-    public static final double FLYWHEEL_MAX_RPM = 6000; // TODO confirm: free speed of the flywheel motor (6000 for a bare goBILDA 5203)
-    // STALE for the new wheel: the {32, 2700} row was tested on the old flywheel. Re-test it (Turret Test or Red TeleOp at 45%).
+    public static final double FLYWHEEL_MAX_RPM = 5400; // tested no-load speed at 12 V (goBILDA/ServoCity: 6000 theoretical, 5400 tested). With the wheel on, full power reaches about 5000
+    // STALE for the new wheel: the {32, 2700} row was tested on the old flywheel. Re-test it (Red TeleOp at 50%).
     // TeleOp shot table: {flat distance from the flywheel shaft to the CELL opening in inches, flywheel RPM,
     // ramp/hood position (unused for now)}. Distances in between are blended; past the first or last row the
     // TeleOp holds that row's RPM. Fill it from shot-table.html (~/Desktop/BioBuzz-Turret).

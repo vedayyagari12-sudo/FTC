@@ -35,7 +35,7 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 |---|---|---|
 | Red TeleOp / Blue TeleOp | `RedTeleOp.java`, `BlueTeleOp.java` | Match TeleOp: drive, intake, flywheel (PIDF), turret, flower ramp, backspin ramp |
 | IntakeTeleOp | `IntakeTeleOp.java` | Simple drive, intake, flower ramp and turret |
-| Close/Far Red/Blue Alliance 1 | `Close*Alliance1.java`, `Far*Alliance1.java` | Full autos at 60% flywheel: shoot, reach into the flower to intake, (far: shoot again), park, then 3 in back and 3 in left |
+| Close/Far Red/Blue Alliance 1 | `Close*Alliance1.java`, `Far*Alliance1.java` | Full autos at 3600 RPM: shoot, reach into the flower to intake, (far: shoot again), park, then 3 in back and 3 in left |
 | Close/Far Red/Blue Dead Auto | `*AlliancePark.java` | Park-only autos |
 | Red Auto Dead / Blue Auto Dead | `RedAutoDead.java`, `BlueAutoDead.java` | Drive 46 in straight ahead, then stop |
 | Close Blue Alliance 1 (expir), Far Red Alliance 1 (expir) | `CloseBlueAlliance1Expir.java`, `FarRedAlliance1Expir.java` | Experimental: the paths from the team's Pedro visualizer pictures, run by `ExpirAuto` |
