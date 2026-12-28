@@ -34,7 +34,6 @@ public class Turrettest extends OpMode {
 
     static final double TURRET_POWER = 0.3;                // turret speed while a bumper is held
     static final double TRIGGER_THRESHOLD = 0.9;
-    static final double EXPECTED_MAX_RPM = 5400;            // what we think full power reaches; compare with "Max RPM seen"
 
     DcMotorEx flywheel;
     DcMotorEx turretMotor;
@@ -116,7 +115,7 @@ public class Turrettest extends OpMode {
         telemetry.addData("Flywheel RPM (read only)", "%.0f", rpm);
         if (flywheelOn && rpm < -200) telemetry.addLine("RPM IS NEGATIVE: motor power wires or encoder are swapped. Fix this before any speed-controlled OpMode.");
         telemetry.addData("Flywheel RPM range", flywheelOn && maxRpm > 0 ? String.format("%.0f to %.0f", minRpm, maxRpm) : "-");
-        telemetry.addData("Max RPM seen", "%.0f  (%.0f%% of the expected %.0f)", bestRpm, bestRpm / EXPECTED_MAX_RPM * 100, EXPECTED_MAX_RPM);
+        telemetry.addData("Max RPM seen", "%.0f  (%.0f%% of the expected %.0f)", bestRpm, bestRpm / FLYWHEEL_MAX_RPM * 100, FLYWHEEL_MAX_RPM);
         telemetry.addData("Flywheel encoder ticks", flywheel.getCurrentPosition());
         telemetry.addData("Turret power", "%.2f", turret);
         telemetry.addData("Turret ticks", "%d  (about %.0f deg)", turretTicks, turretTicks / TURRET_TICKS_PER_DEG);

@@ -31,7 +31,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
  *   Y                : test 3, PID check. Runs FlywheelPIDF at the test speed for PID_SECONDS. Wait 4 seconds,
  *                      then hold RIGHT TRIGGER to shoot. Shows if the speed is CONSISTENT (at any speed), then rise time, overshoot, steady error, noise, and each ball's
  *                      dip and recovery time.
- *   D-pad up/down    : test speed +5% / -5% of FLYWHEEL_MAX_RPM (the same percent as Red TeleOp; starts at 50% = 2700 RPM)
+ *   D-pad up/down    : test speed +5% / -5% of FLYWHEEL_MAX_RPM (the same percent as Red TeleOp; starts at 75% = 1875 RPM)
  *   D-pad left/right : pick the gain to change (P, I or F)
  *   RB / LB          : picked gain up / down (P and I x1.25, F x1.05), live (test 3 starts its numbers over). The gains go back to
  *                      RobotConfig at the next INIT, so copy the "RobotConfig:" line into RobotConfig.java (or tell Claude).
@@ -70,7 +70,7 @@ public class FlywheelTunerData extends OpMode {
 
     State state = State.IDLE;
     double stateStart;
-    double shotPower = 0.50;  // test 2 power and test 3 speed (x FLYWHEEL_MAX_RPM): the 50% Red TeleOp starts at
+    double shotPower = 0.75;  // test 2 power and test 3 speed (x FLYWHEEL_MAX_RPM): the 75% Red TeleOp starts at
     boolean aReady = true, bReady = true, yReady = true, dpadReady = true, pickReady = true, gainReady = true;
     int gainPick = 0;         // 0 = P, 1 = I, 2 = F
     String message = "Press A for test 1.";

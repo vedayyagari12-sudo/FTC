@@ -63,7 +63,7 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 
 | File | What is in it |
 |---|---|
-| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_LEFT_DEG` 31.9, `TURRET_MAX_RIGHT_DEG` 150, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 5400), `AUTO_FLYWHEEL_PERCENT` (66.7, so autos shoot at 3600 RPM), rev-up wait, shot table. |
+| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_LEFT_DEG` 31.9, `TURRET_MAX_RIGHT_DEG` 150, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
 | `FlowerRamp.java` | Ramp `SPEED` and servo ranges. The floor and top are in `RobotConfig.java`: `FLOWER_RAMP_DOWN_POS`, `FLOWER_RAMP_UP_POS` (`EXPIR_RAMP_*` for the expir autos). Spots saved by Ramp Test on the hub override the first two. |
 | `TurretGuard.java` | Stops the turret at its limits, or if its encoder is not counting, in every OpMode that turns it except Turret Test (limits only). The limits are `TURRET_MAX_LEFT_DEG` 31.9 and `TURRET_MAX_RIGHT_DEG` 150 in `RobotConfig.java`. |
 | `TurretAim.java` | HIVE and CELL positions, turret pivot offset (`PIVOT_FORWARD_IN` -5.5), shooter height. |
@@ -85,7 +85,7 @@ Path points and per-path waits stay in each auto.
 
 ## 6. Autonomous OpModes
 
-All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (66.7% of 5400 = 3600 RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
+All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (75% of 2500 = 1875 motor RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
 
 ### 6.1 Full autos (`Close/Far` + `Red/Blue` + `Alliance1`)
 
@@ -123,7 +123,7 @@ The match TeleOp. Driving goes through Pedro (`follower.manual`), so odometry ke
 | GP1 left bumper (hold) | Slow mode (0.4) |
 | GP1 Y / X | Reset heading to 90 / reset pose to the TeleOp start |
 | GP2 A | Flywheel on/off |
-| GP2 D-pad up/down, right/left | Flywheel +5% / -5%, +1% / -1% (starts at 50% = 2700 RPM) |
+| GP2 D-pad up/down, right/left | Flywheel +5% / -5%, +1% / -1% (starts at 75% = 1875 motor RPM) |
 | GP2 Y | Set the flywheel speed from the shot table for the current distance |
 | GP2 B | Intake on/off |
 | GP2 right trigger (all the way) | Shoot: feeder + intake |
@@ -160,7 +160,7 @@ An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the in
 
 ## 9. Shared helpers
 
-- **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains are in `RobotConfig.java`, changed 2026-12-28 (not checked yet). The old ones (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
+- **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains are in `RobotConfig.java`, set 2026-12-28 for the geared shooter (not checked yet). The old shooter's (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
 - **`FlowerRamp.java`**: two servos (`rampServo`, and `rampServo2` reversed) get the same position. Nothing moves at INIT; the first `update()` after START sends the ramp up. `lower()` / `raise()` set the target and `update()` moves toward it at `SPEED`.
 - **`TurretAim.java`**: from the robot pose, the CELL on the robot's half of the field (`y >= 72` = far CELL), the turret angle (limited to 31.9 degrees left and 150 right) and the flat distance used by the shot table. No hardware.
 - **`HiveTags.java`**: opens `Webcam`, knows the 16 HIVE AprilTag IDs (30 to 45), finds the middle of a CELL's tag row and turns it into turret power.
@@ -184,7 +184,7 @@ These must match the Driver Hub configuration exactly, or INIT crashes. Hub and 
 
 ## 11. Things to confirm on the robot
 
-1. **Shot speed.** Autos shoot at 3600 RPM. The flywheel PID was checked at 2700 RPM, and `SHOT_TABLE` (used by the TeleOp Y button) still has one row from the old wheel.
+1. **Shot speed.** Autos and TeleOp start at 1875 motor RPM, 75% of what the geared shooter can reach. That speed, the gains and the one `SHOT_TABLE` row (TeleOp Y button) still need test shots.
 2. **Turret geometry.** `PIVOT_FORWARD_IN`, `PIVOT_LEFT_IN` and `SHOOTER_Z_IN` in `TurretAim` are estimates. Measure them. (`TURRET_TICKS_PER_DEG` was checked 2026-12-28.)
 3. **CELL positions.** Worked out from the manual's drawings; measure on a real field.
 4. **"(expir)" autos.** Not yet run on the robot. The 2 Tip autos finish with little time to spare.
