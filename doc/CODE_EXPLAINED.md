@@ -63,7 +63,7 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 
 | File | What is in it |
 |---|---|
-| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_DEG` 180, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 6000), `AUTO_FLYWHEEL_PERCENT` (60, so autos shoot at 3600 RPM), rev-up wait, shot table. |
+| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_DEG` 180, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 5400), `AUTO_FLYWHEEL_PERCENT` (66.7, so autos shoot at 3600 RPM), rev-up wait, shot table. |
 | `FlowerRamp.java` | Ramp floor `DOWN_POS` 0.27, top `UP_POS` 0.84, `SPEED`. Spots saved by Ramp Test on the hub override these. |
 | `TurretAim.java` | HIVE and CELL positions, turret pivot offset (`PIVOT_FORWARD_IN` -5.5), shooter height. |
 | `pedro/Constants.java` | Drive motor names and directions, Pinpoint pod offsets, tuned path-following values. Only replace with AutoTune output. |
@@ -84,7 +84,7 @@ Path points and per-path waits stay in each auto.
 
 ## 6. Autonomous OpModes
 
-All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (60% of 6000 = 3600 RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
+All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (66.7% of 5400 = 3600 RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
 
 ### 6.1 Full autos (`Close/Far` + `Red/Blue` + `Alliance1`)
 
@@ -122,7 +122,7 @@ The match TeleOp. Driving goes through Pedro (`follower.manual`), so odometry ke
 | GP1 left bumper (hold) | Slow mode (0.4) |
 | GP1 Y / X | Reset heading to 90 / reset pose to the TeleOp start |
 | GP2 A | Flywheel on/off |
-| GP2 D-pad up/down, right/left | Flywheel +5% / -5%, +1% / -1% (starts at 45%) |
+| GP2 D-pad up/down, right/left | Flywheel +5% / -5%, +1% / -1% (starts at 50% = 2700 RPM) |
 | GP2 Y | Set the flywheel speed from the shot table for the current distance |
 | GP2 B | Intake on/off |
 | GP2 right trigger (all the way) | Shoot: feeder + intake |
