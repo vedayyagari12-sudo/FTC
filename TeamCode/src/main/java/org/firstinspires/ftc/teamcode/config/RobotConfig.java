@@ -70,8 +70,17 @@ public class RobotConfig {
     public static final double BACKSPIN_SPEED     = 0.4;   // servo units per second while a bumper is held
     public static final double BACKSPIN_UP_SIGN   = 1.0;   // +1 = right bumper raises by INCREASING position; use -1.0 if it moves the wrong way
 
+    /* ===================== FLOWER RAMP (rampServo + rampServo2, gamepad 2 left trigger) ===================== */
+    // Servo positions, 0 to 1. A SMALLER number is further DOWN. Find them with Ramp Test.
+    // Spots saved on the hub by Ramp Test (A / Y) override the first two: press X in Ramp Test to delete them.
+    public static final double FLOWER_RAMP_DOWN_POS = 0.43;  // all the way down (set 2026-12-28)
+    public static final double FLOWER_RAMP_UP_POS   = 0.92;  // all the way up (set 2026-12-28)
+    // The "(expir)" autos always use these two, never the saved spots.
+    public static final double EXPIR_RAMP_DOWN_POS  = 0.43;  // while intaking
+    public static final double EXPIR_RAMP_UP_POS    = 0.92;  // the rest of the time
+
     /* ===================== FLYWHEEL ===================== */
-    public static final double FLYWHEEL_DIRECTION     = 1.0;   // 2026-12-12: the new 72 mm wheel spun backwards with -1.0 (REVERSE). -1.0 = reverse the motor again
+    public static final double FLYWHEEL_DIRECTION     = -1.0;  // 2026-12-28: spun backwards with 1.0 while RPM read positive (1.0 was right 2026-12-12). 1.0 = FORWARD, -1.0 = REVERSE
     // Flywheel (2026-12-12): goBILDA 72 mm, 15A durometer compliant wheel, belt-driven 1:1 from the motor, so wheel RPM =
     // motor RPM and the encoder ticks per wheel turn = ticks per motor-shaft turn. A counter wheel spins against the ball
     // to cut backspin; no extra motor is in the config, so it is assumed to ride the same belt (its drag is in K and tau).
@@ -99,8 +108,9 @@ public class RobotConfig {
     // Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
     // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
     //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)
-    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0004, FLYWHEEL_D = 0;
-    public static final double FLYWHEEL_F = 0.000214;
+    // 2026-12-28: gains changed, not checked with test 3 yet. The notes above are for the old P 0.000342, I 0.0004, F 0.000214.
+    public static final double FLYWHEEL_P = 0.00320, FLYWHEEL_I = 0.000199, FLYWHEEL_D = 0;
+    public static final double FLYWHEEL_F = 0.000454;
     // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
     // shows K already converted to this voltage, so change it only if you change how you measure.
     public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;

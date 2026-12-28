@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
  * team's Pedro Path Visualizer picture (2026-12-13). The second shooting spot and flower 2 are the Far Red points in
  * that picture, turned 180 degrees for blue. The red version therefore uses the picture's Far Red points as drawn.
  *
- * The flower ramp goes down to ExpirAuto.RAMP_DOWN (0.31) for each flower and back to RAMP_UP (0.81) after it.
+ * The flower ramp goes down to EXPIR_RAMP_DOWN_POS (in RobotConfig) for each flower and back to EXPIR_RAMP_UP_POS after it.
  * If time runs short, the robot starts parking 27 s into auto, whatever it is doing.
  *
  * Place the robot at (83, 136) facing 270 (toward the audience) before INIT.

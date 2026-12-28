@@ -64,10 +64,10 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 | File | What is in it |
 |---|---|
 | `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_DEG` 180, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 5400), `AUTO_FLYWHEEL_PERCENT` (66.7, so autos shoot at 3600 RPM), rev-up wait, shot table. |
-| `FlowerRamp.java` | Ramp floor `DOWN_POS` 0.27, top `UP_POS` 0.84, `SPEED`. Spots saved by Ramp Test on the hub override these. |
+| `FlowerRamp.java` | Ramp `SPEED` and servo ranges. The floor and top are in `RobotConfig.java`: `FLOWER_RAMP_DOWN_POS`, `FLOWER_RAMP_UP_POS` (`EXPIR_RAMP_*` for the expir autos). Spots saved by Ramp Test on the hub override the first two. |
 | `TurretAim.java` | HIVE and CELL positions, turret pivot offset (`PIVOT_FORWARD_IN` -5.5), shooter height. |
 | `pedro/Constants.java` | Drive motor names and directions, Pinpoint pod offsets, tuned path-following values. Only replace with AutoTune output. |
-| `ExpirAuto.java` | Settings for the "(expir)" autos: ramp 0.31 / 0.81, shot time, intake time, flower reach-in, time limits. |
+| `ExpirAuto.java` | Settings for the "(expir)" autos: shot time, intake time, flower reach-in, time limits. |
 
 Path points and per-path waits stay in each auto.
 
@@ -159,7 +159,7 @@ An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the in
 
 ## 9. Shared helpers
 
-- **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
+- **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains are in `RobotConfig.java`, changed 2026-12-28 (not checked yet). The old ones (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
 - **`FlowerRamp.java`**: two servos (`rampServo`, and `rampServo2` reversed) get the same position. Nothing moves at INIT; the first `update()` after START sends the ramp up. `lower()` / `raise()` set the target and `update()` moves toward it at `SPEED`.
 - **`TurretAim.java`**: from the robot pose, the CELL on the robot's half of the field (`y >= 72` = far CELL), the turret angle (limited to 90 degrees each side) and the flat distance used by the shot table. No hardware.
 - **`HiveTags.java`**: opens `Webcam`, knows the 16 HIVE AprilTag IDs (30 to 45), finds the middle of a CELL's tag row and turns it into turret power.

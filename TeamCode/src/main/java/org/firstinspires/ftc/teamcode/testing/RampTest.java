@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
  *   A               : save where the ramp is now as the FLOOR (all the way down)
  *   Y               : save where the ramp is now as the TOP (all the way up)
  *   LEFT TRIGGER    : hold = go down to the floor at match speed, let go = back up to the top (to check both)
- *   X               : delete both saved spots (back to the code's DOWN_POS and UP_POS)
+ *   X               : delete both saved spots (back to FLOWER_RAMP_DOWN_POS and FLOWER_RAMP_UP_POS in RobotConfig)
  *
  * Nothing moves during INIT. At START the ramp goes to the current top.
  * At the floor and at the top, stop as soon as the ramp gets there: past that the servos push against the ground or the
