@@ -1,0 +1,137 @@
+package org.firstinspires.ftc.teamcode.config;
+
+import com.pedropathing.math.Pose;
+
+/**
+ * RobotConfig - every number and name the OpModes share, in one place. Change it here and every auto and
+ * TeleOp picks it up. OpModes use these through: import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
+ *
+ * Two other files hold the rest of the robot's settings:
+ *   TurretAim.java        - turret servo center / range / 90 degree limit each side / direction, turret pivot offset,
+ *                           HIVE and CELL positions on the field.
+ *   pedro/Constants.java  - drivetrain motor names and directions, Pinpoint pod offsets, tuned follower values
+ *                           (AutoTune output is pasted there).
+ *
+ * Field frame (Pedro Pathing 3): inches, origin at the bottom-left corner, audience wall y = 0, red wall x = 0,
+ * heading in degrees counter-clockwise from +x (90 = facing away from the audience).
+ */
+public class RobotConfig {
+
+    /* ===================== STARTING POSITIONS (inches, degrees) ===================== */
+    // Where the robot is placed before INIT. The full auto and the park auto for the same spot share these.
+    public static final double CLOSE_RED_START_X  = 61,  CLOSE_RED_START_Y  = 8,   CLOSE_RED_START_HEADING_DEG  = 90;
+    public static final double CLOSE_BLUE_START_X = 83,  CLOSE_BLUE_START_Y = 136, CLOSE_BLUE_START_HEADING_DEG = 270;
+    // Far starts: robot against the wall, so its center is half the robot length (9 in for an 18 in robot) out.
+    // Were 142 / 2, which put the center inside the wall and shifted the whole auto about 7 in.
+    public static final double FAR_RED_START_X    = 64,  FAR_RED_START_Y    = 135, FAR_RED_START_HEADING_DEG    = 270;
+    public static final double FAR_BLUE_START_X   = 80,  FAR_BLUE_START_Y   = 9,   FAR_BLUE_START_HEADING_DEG   = 90;
+
+    // TeleOp start. Used when no auto ran before it (practice), or when USE_AUTO_END_POSE is false.
+    public static final double TELEOP_START_X = 72, TELEOP_START_Y = 12, TELEOP_START_HEADING_DEG = 90; // TODO: match where you place the robot
+    // true: TeleOp starts from wherever the auto ended (saved in the auto's stop()), so the turret aim stays right.
+    public static final boolean USE_AUTO_END_POSE = true;
+
+    /** Where the last auto ended, or null. Set by every auto's stop(); read and cleared by the TeleOp. */
+    public static Pose autoEndPose = null;
+
+    public static void saveAutoEndPose(Pose p) {
+        autoEndPose = new Pose(p.x(), p.y(), p.heading()); // copy, not the follower's live object
+    }
+
+    /* ===================== HARDWARE NAMES (26season config, see doc/HARDWARE_CONFIG.md) ===================== */
+    // Drive motors and "pinpoint" are also named in pedro/Constants.java; keep them the same there.
+    public static final String FRONT_LEFT_NAME    = "FrontLeft";
+    public static final String FRONT_RIGHT_NAME   = "FrontRight";
+    public static final String BACK_LEFT_NAME     = "BackLeft";
+    public static final String BACK_RIGHT_NAME    = "BackRight";
+    public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 2
+    public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 3
+    public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 1
+    public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; spins the turret (Red/Blue TeleOp, IntakeTeleOp, Turret Test)
+    public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
+    public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; moves the shooting backspin ramp up/down (rollers on it are stationary)
+
+    /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
+    // The turret faces the start (straight ahead) at the beginning of every match: the encoder is zeroed at INIT.
+    public static final double TURRET_MOTOR_POWER    = 0.2;    // turret speed while the stick is pushed
+    public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
+    public static final double TURRET_MAX_DEG        = 180.0;  // max turn each side of the start; at the limit it spins the other way
+    public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). TODO confirm on the robot
+    public static final double TURRET_DIRECTION      = -1.0;   // 2026-12-14: at +1.0 stick RIGHT turned the turret LEFT and the AprilTag aim ran away. Flips power AND encoder
+
+    /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
+    public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
+    public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
+
+    /* ===================== BACKSPIN RAMP (turretServo, gamepad 2 bumpers) ===================== */
+    public static final double BACKSPIN_START_POS = 0.5;   // TODO measure: where it jumps on the FIRST bumper press (it is not commanded at INIT)
+    public static final double BACKSPIN_MIN_POS   = 0.0;   // TODO measure: lowest safe position
+    public static final double BACKSPIN_MAX_POS   = 1.0;   // TODO measure: highest safe position
+    public static final double BACKSPIN_SPEED     = 0.4;   // servo units per second while a bumper is held
+    public static final double BACKSPIN_UP_SIGN   = 1.0;   // +1 = right bumper raises by INCREASING position; use -1.0 if it moves the wrong way
+
+    /* ===================== FLYWHEEL ===================== */
+    public static final double FLYWHEEL_DIRECTION     = 1.0;   // 2026-12-12: the new 72 mm wheel spun backwards with -1.0 (REVERSE). -1.0 = reverse the motor again
+    // Flywheel (2026-12-12): goBILDA 72 mm, 15A durometer compliant wheel, belt-driven 1:1 from the motor, so wheel RPM =
+    // motor RPM and the encoder ticks per wheel turn = ticks per motor-shaft turn. A counter wheel spins against the ball
+    // to cut backspin; no extra motor is in the config, so it is assumed to ride the same belt (its drag is in K and tau).
+    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;  // TODO confirm the motor: bare goBILDA 5203 = 28 ticks per turn. A gearbox cartridge changes this AND FLYWHEEL_MAX_RPM
+    public static final double FLYWHEEL_RPM_TOLERANCE = 100;   // "at speed" = within this many RPM of the target
+    // Autos wait for the flywheel before Path 1: at least REV_MIN_MS, at most REV_TIMEOUT_MS.
+    public static final double REV_MIN_MS     = 800;
+    public static final double REV_TIMEOUT_MS = 3000;
+    // Flywheel speed for every auto shot: the same as this percent in Red/Blue TeleOp (60% x FLYWHEEL_MAX_RPM 6000 = 3600 RPM).
+    // 2026-12-13: replaces the SHOT_TABLE lookup in the autos (the table's one row, 2700, was from the old wheel).
+    public static final double AUTO_FLYWHEEL_PERCENT = 60;
+    // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
+    // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
+    // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
+    // Gains from flywheel-pidf-tuner.html with recovery time lambda = 0.1 s: kF = 1/K, kP = (tau/lambda - 1)/K.
+    // kI: the tuner's kP/(20 tau) = 0.0000659 was too slow on the robot (test 3 logs 2026-12-12: the speed sat 50 to 90 RPM
+    // under the target for 10+ s, because kF alone is about 0.04 power short at 2100 RPM). 0.0004 (integral time about
+    // 0.85 s) closes that gap in under 2 s in a simulation of the measured plant, with no overshoot.
+    // Checked 2026-12-13 (log flywheel_20261213_085636, counter rollers on), gains unchanged: K 5011 RPM at 12 V, tau 0.28 s. Test 3 at 2700 RPM:
+    // rise 0.27 s, overshoot 41-64 RPM, steady error 0, noise +-20 RPM (one encoder step is 43 RPM), each ball dips to about
+    // 1850 RPM and is back within 100 RPM in 0.18 s. Power needed = 0.090 + 0.000181 x RPM (at 12 V), so F alone is right at
+    // 2700 and about 0.02 power short at 2100 (I makes that up in about 1 s).
+    // The 'ball dip 167 RPM' above came from test 2's old 1 s window: that is the feeder pulling the battery down. Balls
+    // reach the wheel 1.2-1.8 s after the trigger and dip it about 850 RPM; test 2 now watches 3 s.
+    // Rerun Flywheel Tuner Data (tests 1 and 3) after any flywheel change.
+    // (Older wheels: Nov 28 undershooter P 0.00346 I 0.0000865 F 0.000182, K 5495 tau 2.0 s;
+    //  Nov 25 turret-era P 0.00135 I 0.0000833 F 0.00019, K 5261 tau 0.81 s.)
+    public static final double FLYWHEEL_P = 0.000342, FLYWHEEL_I = 0.0004, FLYWHEEL_D = 0;
+    public static final double FLYWHEEL_F = 0.000214;
+    // Battery volts that K (and so kF) was measured at. FlywheelPIDF scales kF by this / actual volts. Flywheel Tuner Data
+    // shows K already converted to this voltage, so change it only if you change how you measure.
+    public static final double FLYWHEEL_NOMINAL_VOLTS = 12.0;
+    // The integral only changes when the RPM error is smaller than this (frozen outside: no spin-up windup, kept through a ball dip).
+    public static final double FLYWHEEL_I_BAND_RPM = 300;
+    public static final double FLYWHEEL_MAX_RPM = 6000; // TODO confirm: free speed of the flywheel motor (6000 for a bare goBILDA 5203)
+    // STALE for the new wheel: the {32, 2700} row was tested on the old flywheel. Re-test it (Turret Test or Red TeleOp at 45%).
+    // TeleOp shot table: {flat distance from the flywheel shaft to the CELL opening in inches, flywheel RPM,
+    // ramp/hood position (unused for now)}. Distances in between are blended; past the first or last row the
+    // TeleOp holds that row's RPM. Fill it from shot-table.html (~/Desktop/BioBuzz-Turret).
+    // The autos pick their RPM here from their shooting spot's distance (shotRpm below). The TeleOps use the driver's
+    // D-pad percent instead, like Turret Test. With only one row every distance gets that row's RPM.
+    public static final double[][] SHOT_TABLE = {
+        {32, 2700, 0},  // tested 2026-11-25: flywheel shaft to CELL opening 32 in, 45% in Turret Test, shots consistent
+    };
+
+    /** Flywheel RPM for a flat distance (inches, flywheel shaft to CELL), blended between SHOT_TABLE rows. */
+    public static double shotRpm(double distanceIn) {
+        double[][] t = SHOT_TABLE;
+        if (distanceIn <= t[0][0]) return t[0][1];
+        for (int i = 1; i < t.length; i++) {
+            if (distanceIn <= t[i][0]) {
+                double f = (distanceIn - t[i - 1][0]) / (t[i][0] - t[i - 1][0]);
+                return t[i - 1][1] + f * (t[i][1] - t[i - 1][1]);
+            }
+        }
+        return t[t.length - 1][1]; // past the last row: hold its RPM
+    }
+
+    /* ===================== DRIVER CONTROLS ===================== */
+    public static final double TURN_SCALE     = 0.6;  // right stick turn speed (1.0 = full)
+    public static final double SLOW_DRIVE_SCALE = 0.4; // gamepad 1 left bumper: drive and turn at this fraction
+    public static final double STICK_DEADZONE = 0.1;  // stick movement smaller than this is ignored
+}

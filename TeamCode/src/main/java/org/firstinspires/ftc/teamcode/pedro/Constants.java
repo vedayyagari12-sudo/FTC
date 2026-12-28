@@ -26,7 +26,7 @@ import java.util.OptionalDouble; // needed if you ever use a Custom pod type
  *   2) localizerConfig   <- Pinpoint Procedure
  *   3) foresightConfig   <- Foresight Procedure
  *
- * See PEDRO_TUNING_CHECKLIST.md in the project root for the full step-by-step.
+ * See doc/PEDRO_TUNING_CHECKLIST.md for the full step-by-step.
  */
 public class Constants {
 
