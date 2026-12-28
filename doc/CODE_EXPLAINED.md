@@ -44,7 +44,9 @@ Every OpMode extends `OpMode` and has four methods:
 - `loop()` runs about every 10 ms until STOP. It calls `follower.update()`, the flywheel PIDF and `ramp.update()` every pass, then decides what to do. It never waits or sleeps.
 - `stop()` turns everything off. Autos also call `saveAutoEndPose(follower.pose())`.
 
-**Auto to TeleOp pose.** The auto's end pose goes into `RobotConfig.autoEndPose`. When `USE_AUTO_END_POSE` is true, Red/Blue TeleOp starts from it and then clears it. Without an auto first, TeleOp starts at `TELEOP_START_*` (72, 12, facing 90). Telemetry says "from auto" or "default start".
+**Auto to TeleOp pose.** The auto's end pose goes into `RobotConfig.autoEndPose`. When `USE_AUTO_END_POSE` is true, Red/Blue TeleOp starts from it and clears it at START. If TeleOp is restarted within `TELEOP_RESUME_SECONDS` (60), it carries on from where it was. Otherwise it starts at `TELEOP_START_*` (72, 12, facing 90). Telemetry says "from auto", "TeleOp restarted" or "default start".
+
+**Turret zero.** Every auto zeroes the turret encoder at INIT, so the turret must face straight ahead then. Red/Blue TeleOp keep that zero (`TurretMotor.java`), so restarting TeleOp does not move the turret limits. Check the angle shown after INIT: if it is wrong, face the turret straight ahead and press gamepad 2 X before START. IntakeTeleOp, Turret Test and AprilTag Testing still zero at every INIT.
 
 OpModes appear on the Driver Station because the SDK finds every `@TeleOp` / `@Autonomous` class at startup and lists it by `name`.
 
@@ -87,13 +89,15 @@ Path points and per-path waits stay in each auto.
 
 All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (75% of 2500 = 1875 motor RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
 
+The four full autos shoot for `AUTO_SHOOT_MS` (4.5 s, feeder and intake together), and every drive has a time limit (`AUTO_DRIVE_*`), so a blocked robot moves on.
+
 ### 6.1 Full autos (`Close/Far` + `Red/Blue` + `Alliance1`)
 
 Hand-written state machines in `loop()`.
 
-**Close** (start (83, 136) facing 270 for blue): rev the flywheel (at least 0.8 s, at most 3 s) -> Path 1 to (83, 110) -> feed 2 s -> Path 2 to the flower (133, 68.2), turning to face the blue wall -> 2 in left, wait for the ramp, reach in, intake, back out -> Path 3 to (134, 10) -> back up 3 in -> 3 in left. Near the corner both end moves push into walls; the 1 s limit stops them.
+**Close** (start (83, 136) facing 270 for blue): rev the flywheel (at least 0.8 s, at most 3 s) -> Path 1 to (83, 110) -> shoot 4.5 s -> Path 2 to the flower (133, 68.2), turning to face the blue wall -> 2 in left, wait for the ramp, reach in, intake, back out -> Path 3 to (134, 10) -> back up 3 in -> 3 in left. Near the corner both end moves push into walls; the 1 s limit stops them.
 
-**Far** (start (80, 9) facing 90 for blue): wait 5 s for the partner -> rev -> Path 1 to (87, 31) -> shoot 2 s -> Path 2 to the flower (94.3, 10.2) -> reach in, intake, back out -> Path 3 back to (87, 31) -> shoot 2 s -> Path 4 to (134, 18.9) -> 3 in back, 3 in left.
+**Far** (start (80, 9) facing 90 for blue): wait 5 s for the partner -> rev -> Path 1 to (87, 31) -> shoot 4.5 s -> Path 2 to the flower (94.3, 10.2) -> reach in, intake, back out -> Path 3 back to (87, 31) -> shoot 4.5 s -> Path 4 to (134, 18.9) -> 3 in back, 3 in left. Path 4 starts by 26 s (`PARK_BY_S`), even if the second shot is not finished.
 
 ### 6.2 Park-only autos
 
@@ -130,7 +134,7 @@ The match TeleOp. Driving goes through Pedro (`follower.manual`), so odometry ke
 | GP2 X (hold) | Reverse intake and feeder (unjam) |
 | GP2 left trigger (hold) | Flower ramp down; let go = up |
 | GP2 RB / LB (hold) | Backspin ramp up / down |
-| GP2 right stick X | Turret at 0.2 power. Stops 31.9 degrees left and 150 right of where it faced at INIT |
+| GP2 right stick X | Turret at 0.2 power. Stops 31.9 degrees left and 150 right of the turret zero (set in auto) |
 | GP2 BACK | Flywheel and intake off |
 
 ### `BlueTeleOp.java` ("Blue TeleOp")
@@ -177,7 +181,7 @@ These must match the Driver Hub configuration exactly, or INIT crashes. Hub and 
 | `flywheel` | autos, TeleOps, test OpModes | Shooter wheel (72 mm compliant wheel, 1:1 belt) |
 | `intakemotor` | autos, TeleOps | Intake |
 | `feedingmotor` | autos, TeleOps | Feeds balls into the flywheel |
-| `turretmotor` | TeleOps, Turret Test, AprilTag Testing | Turns the turret (encoder zeroed at INIT) |
+| `turretmotor` | autos (zero only), TeleOps, Turret Test, AprilTag Testing | Turns the turret (see Turret zero in section 2) |
 | `turretServo` | Red/Blue TeleOp | Backspin ramp (the name is historical) |
 | `rampServo`, `rampServo2` | `FlowerRamp` | Flower ramp servos |
 | `Webcam` | `HiveTags` | AprilTag camera |

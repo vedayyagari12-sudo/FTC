@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -417,6 +418,7 @@ public abstract class ExpirAuto extends OpMode {
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
+        TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
 
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // FlywheelPIDF sets the power itself

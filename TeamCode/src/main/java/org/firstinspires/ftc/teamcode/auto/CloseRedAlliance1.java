@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -22,12 +23,12 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *
  * Path (field coordinates in inches, headings in degrees):
  *   Start   (61, 8)  heading 90
- *   Path 1  -> (61, 34)   heading 90 -> 90   flywheel SHOT_TABLE RPM for 2 s
+ *   Path 1  -> (61, 34)   heading 90 -> 90   shoot for AUTO_SHOOT_MS
  *   Path 2  -> (11, 75.8)   heading 90 -> 180     intake for 3 s
  *   Path 3  -> (10, 134) heading 180 -> 0     wait 200 ms after
  *   Then backs up 3 in.
  *
- * Order: flywheel revs up (robot waits) -> Path 1 -> shoot 2 s -> Path 2 -> intake while moving
+ * Order: flywheel revs up (robot waits) -> Path 1 -> shoot -> Path 2 -> intake while moving
  * 2 in left, wait for the ramp, 5 in forward into the flower, intake 2 s, 5 in back -> Path 3 -> back up 3 in -> 3 in left.
  *
  * Left / forward / backward are from the ROBOT's point of view (using the heading at that point).
@@ -59,8 +60,7 @@ public class CloseRedAlliance1 extends OpMode {
     static final double P3_START_DEG = 180, P3_END_DEG = 0;
 
     /* ---------------- WAIT AFTER EACH PATH (milliseconds) ---------------- */
-    // Path 1 wait = flywheel time, Path 2 wait = intake time, Path 3 = 200.
-    static final double FLYWHEEL_MS = 2000;   // flywheel runs 2 s after Path 1
+    // Path 1 wait = AUTO_SHOOT_MS (RobotConfig), Path 2 wait = intake time, Path 3 = 200.
     static final double INTAKE_MS   = 2000;   // intake time after reaching into the flower (2026-12-13)
     static final double WAIT_AFTER_PATH3_MS = 200;
 
@@ -93,6 +93,8 @@ public class CloseRedAlliance1 extends OpMode {
     private State state = State.DONE;
     private final ElapsedTime intakeTimer = new ElapsedTime();
     private final ElapsedTime waitTimer = new ElapsedTime();
+    private final ElapsedTime driveTimer = new ElapsedTime();
+    private double driveLimitMs;
 
     @Override
     public void init() {
@@ -122,6 +124,8 @@ public class CloseRedAlliance1 extends OpMode {
         feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
+
+        TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
 
         follower.setPose(start);
 
@@ -162,18 +166,19 @@ public class CloseRedAlliance1 extends OpMode {
                 double t = waitTimer.milliseconds();
                 boolean atSpeed = Math.abs(flywheelRpm() - targetRpm) < FLYWHEEL_RPM_TOLERANCE;
                 if ((atSpeed && t >= REV_MIN_MS) || t >= REV_TIMEOUT_MS) {
-                    follower.follow(paths[0]);
-                    state = State.DRIVING;
+                    drive(paths[0]);
                 }
                 break;
             }
 
             case DRIVING:
-                if (follower.atParametricEnd()) {
+                if (driveDone()) {
                     waitTimer.reset();
                     if (step == 0) {
-                        // Path 1 done: flywheel is already at speed. Feed the balls in for FLYWHEEL_MS.
+                        // Path 1 done: flywheel is already at speed. Feed the balls in for AUTO_SHOOT_MS
+                        // (feeder + intake together, like the TeleOp right trigger).
                         feedingMotor.setPower(FEED_POWER);
+                        intakeMotor.setPower(INTAKE_MOTOR_POWER);
                         state = State.WAITING;
                     } else if (step == 1) {
                         // At the flower: intake on, move left then forward while intaking.
@@ -190,12 +195,12 @@ public class CloseRedAlliance1 extends OpMode {
                 break;
 
             case WAITING:
-                if (step == 0 && waitTimer.milliseconds() >= FLYWHEEL_MS) {
+                if (step == 0 && waitTimer.milliseconds() >= AUTO_SHOOT_MS) {
                     flywheelOn = false;
                     feedingMotor.setPower(0);
+                    intakeMotor.setPower(0);
                     step = 1;
-                    follower.follow(paths[1]);
-                    state = State.DRIVING;
+                    drive(paths[1]);
                 } else if (step == 2 && waitTimer.milliseconds() >= WAIT_AFTER_PATH3_MS) {
                     followRobotRelative(-BACKUP_IN, 0, P3_END_DEG); // back up 3 in
                     waitTimer.reset();
@@ -238,8 +243,7 @@ public class CloseRedAlliance1 extends OpMode {
                     intakeMotor.setPower(0);
                     ramp.raise();
                     step = 2;
-                    follower.follow(paths[2]);
-                    state = State.DRIVING;
+                    drive(paths[2]);
                 }
                 break;
 
@@ -288,6 +292,22 @@ public class CloseRedAlliance1 extends OpMode {
     private void updateAim() {
         Pose p = follower.pose();
         aim = TurretAim.aim(p.x(), p.y(), p.heading(), ALLIANCE);
+    }
+
+    /** Starts a drive with a time limit (see AUTO_DRIVE_* in RobotConfig). */
+    private void drive(Path path) {
+        follower.follow(path);
+        driveLimitMs = autoDriveLimitMs(path.curve.length());
+        driveTimer.reset();
+        state = State.DRIVING;
+    }
+
+    /** True when the drive is over. If it ran out of time (blocked?), the robot stops pushing and stays where it is. */
+    private boolean driveDone() {
+        if (follower.atParametricEnd()) return true;
+        if (driveTimer.milliseconds() < driveLimitMs) return false;
+        follower.hold(follower.pose());
+        return true;
     }
 
     private double flywheelRpm() {

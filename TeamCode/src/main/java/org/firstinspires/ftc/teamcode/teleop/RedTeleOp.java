@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -40,6 +41,10 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 right stick X : turret spins at TURRET_MOTOR_POWER (deadzone TURRET_STICK_DEADZONE). Stops at
  *                             TURRET_MAX_LEFT_DEG / TURRET_MAX_RIGHT_DEG from the start (RobotConfig).
  *   Gamepad 2 BACK          : stop everything: flywheel and intake
+ *   BETWEEN INIT AND START, gamepad 2 X : make the way the turret faces now "straight ahead" (only if the angle shown is wrong)
+ *
+ * RESTARTING in a match is safe: the turret zero is kept (TurretMotor.java), and so is the robot pose if TeleOp ran less than
+ * TELEOP_RESUME_SECONDS ago (RobotConfig).
  *
  * Odometry still runs: telemetry shows the robot pose and its distance to the CELL for checking against a tape.
  * Hardware names, powers, PIDF gains and the start pose are in RobotConfig.java.
@@ -76,6 +81,9 @@ public class RedTeleOp extends OpMode {
     boolean flywheelToggleReady = true;
     int flywheelPercent = START_PERCENT;
     boolean dpadReady = true;
+    boolean zeroReady = true;    // init_loop: gamepad 2 X was let go
+    String startNote = "";       // where the start pose came from
+    String initNote = "";        // autoAimTest / odoAimTest: extra line shown between INIT and START
 
     /* ---------------- INIT ---------------- */
     @Override
@@ -99,28 +107,39 @@ public class RedTeleOp extends OpMode {
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
 
-        turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
-        turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER); // the turret must face the start when INIT is pressed
-        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setPower(0);
+        turretMotor = TurretMotor.initKeepZero(hardwareMap); // keeps the auto's zero, so a restart does not move the limits
 
         backspinRamp = hardwareMap.get(Servo.class, TURRET_SERVO_NAME);
         ramp = new FlowerRamp(hardwareMap); // nothing moves during INIT; the first update() (at START) sends it all the way up
 
         follower = Constants.create(hardwareMap); // Pedro 3
-        // Start where the auto ended (if one just ran), otherwise at TELEOP_START_*. Clear it so a second
-        // TeleOp run without an auto doesn't reuse an old pose.
+        // Start where the auto ended (if one just ran), or where a TeleOp that was just stopped left off, otherwise at TELEOP_START_*.
+        Pose resumed = recentTeleOpPose();
         boolean fromAuto = USE_AUTO_END_POSE && autoEndPose != null;
-        Pose start = fromAuto ? autoEndPose : new Pose(TELEOP_START_X, TELEOP_START_Y, Math.toRadians(TELEOP_START_HEADING_DEG));
-        autoEndPose = null;
+        Pose start = fromAuto ? autoEndPose : resumed != null ? resumed
+                : new Pose(TELEOP_START_X, TELEOP_START_Y, Math.toRadians(TELEOP_START_HEADING_DEG));
         follower.setPose(start);
-        telemetry.addData("Start pose", "%s: x %.1f  y %.1f  heading %.0f deg", fromAuto ? "from auto" : "default start",
+        startNote = String.format("%s: x %.1f  y %.1f  heading %.0f deg", fromAuto ? "from auto" : resumed != null ? "TeleOp restarted" : "default start",
                 start.x(), start.y(), Math.toDegrees(start.heading()));
+    }
 
+    /** Between INIT and START: nothing moves. Shows the turret angle, and gamepad 2 X zeroes it. */
+    @Override
+    public void init_loop() {
+        if (gamepad2.x && zeroReady) TurretMotor.zero(turretMotor);
+        zeroReady = !gamepad2.x;
+
+        telemetry.addData("Start pose", startNote);
+        telemetry.addData("Turret", "%.0f deg from straight ahead (+ = right). WRONG? Face it straight ahead, then press gamepad 2 X.",
+                turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG);
+        if (!initNote.isEmpty()) telemetry.addLine(initNote);
         telemetry.addLine((alliance() == TurretAim.RED ? "Red" : "Blue") + " TeleOp initialized. GP2: A flywheel, D-pad speed, B intake, RT shoot, R-stick turret, bumpers backspin, Y shot table, X reverse, BACK stop.");
         telemetry.update();
+    }
+
+    @Override
+    public void start() {
+        autoEndPose = null; // used up, so a later TeleOp without an auto does not start from it (not at INIT: INIT can be pressed twice)
     }
 
     /* ---------------- LOOP ---------------- */
@@ -146,6 +165,7 @@ public class RedTeleOp extends OpMode {
         if (gamepad1.x) follower.setPose(new Pose(TELEOP_START_X, TELEOP_START_Y, Math.toRadians(TELEOP_START_HEADING_DEG)));
 
         Pose pose = follower.pose();
+        saveTeleOpPose(pose); // every loop, so it is there after a crash too
         TurretAim.Result aim = TurretAim.aim(pose.x(), pose.y(), pose.heading(), alliance());
 
         /* -------- TURRET (gamepad2 right stick X; autoAimTest overrides this) -------- */

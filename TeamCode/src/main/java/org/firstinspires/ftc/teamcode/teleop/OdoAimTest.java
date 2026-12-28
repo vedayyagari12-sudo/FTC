@@ -28,7 +28,7 @@ import java.util.List;
  *   4. When the webcam (on the turret) sees the CELL's tags, the difference between where the tags are and where
  *      odometry says the CELL is becomes tagOffsetDeg. It is smoothed (TAG_BLEND) and KEPT when the tags leave view,
  *      so odometry drift stays corrected. Offsets bigger than MAX_TAG_OFFSET_DEG are ignored. Switching the hive clears it.
- *   The turret encoder is zeroed at INIT, so the turret must face straight ahead when INIT is pressed.
+ *   The turret angle counts from the zero set in auto (see TurretMotor.java). Check the angle shown after INIT.
  *
  * TURRET ANGLES: + = RIGHT (clockwise from above), 0 = straight ahead at INIT, like the team build site
  *   (upgrade.torquetyrants.org/#turret), which lists the hard stops at -41.9 (left) and +252.9 (right).
@@ -90,10 +90,9 @@ public class OdoAimTest extends RedTeleOp {
     public void init() {
         super.init();
         tags = new HiveTags(hardwareMap); // opens the "Webcam"; nothing moves
-        telemetry.addLine("odoAimTest: hive " + HIVE_NAMES[hive] + " (gamepad 2 left stick button switches). Turret must face straight ahead now.");
-        if (!TICKS_MEASURED) telemetry.addLine("TICKS_PER_DEG not measured yet: aim is OFF.");
-        if (!CELLS_MEASURED) telemetry.addLine("CELL positions not measured yet.");
-        telemetry.update();
+        initNote = "odoAimTest: hive " + HIVE_NAMES[hive] + " (gamepad 2 left stick button switches)."
+                + (TICKS_MEASURED ? "" : " TICKS_PER_DEG not measured yet: aim is OFF.")
+                + (CELLS_MEASURED ? "" : " CELL positions not measured yet.");
     }
 
     @Override

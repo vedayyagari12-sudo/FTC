@@ -38,6 +38,28 @@ public class RobotConfig {
         autoEndPose = new Pose(p.x(), p.y(), p.heading()); // copy, not the follower's live object
     }
 
+    // Red / Blue TeleOp save their pose every loop. If TeleOp is started again within this many seconds (a restart during
+    // a match) it carries on from there. After that it uses TELEOP_START_*: the robot was probably moved by hand.
+    public static final double TELEOP_RESUME_SECONDS = 60;
+    private static Pose teleOpPose = null;
+    private static long teleOpPoseNanos;
+
+    public static void saveTeleOpPose(Pose p) {
+        teleOpPose = new Pose(p.x(), p.y(), p.heading());
+        teleOpPoseNanos = System.nanoTime();
+    }
+
+    /** The pose of a TeleOp that ran less than TELEOP_RESUME_SECONDS ago, or null. */
+    public static Pose recentTeleOpPose() {
+        return teleOpPose != null && (System.nanoTime() - teleOpPoseNanos) / 1e9 < TELEOP_RESUME_SECONDS ? teleOpPose : null;
+    }
+
+    /** Forget every saved pose, so the next TeleOp starts at TELEOP_START_*. */
+    public static void clearSavedPoses() {
+        autoEndPose = null;
+        teleOpPose = null;
+    }
+
     /* ===================== HARDWARE NAMES (26season config, see doc/HARDWARE_CONFIG.md) ===================== */
     // Drive motors and "pinpoint" are also named in pedro/Constants.java; keep them the same there.
     public static final String FRONT_LEFT_NAME    = "FrontLeft";
@@ -52,7 +74,8 @@ public class RobotConfig {
     public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; moves the shooting backspin ramp up/down (rollers on it are stationary)
 
     /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
-    // The turret faces the start (straight ahead) at the beginning of every match: the encoder is zeroed at INIT.
+    // The turret faces the start (straight ahead) at the beginning of every match: the autos zero the encoder at INIT, and
+    // Red / Blue TeleOp keep that zero (see TurretMotor.java).
     public static final double TURRET_MOTOR_POWER    = 0.2;    // turret speed while the stick is pushed
     public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
     // Hard stops (turret build guide): 41.9 deg left, 252.9 right. 10 deg of margin on the left for coasting: TODO measure the coast.
@@ -95,6 +118,17 @@ public class RobotConfig {
     // Flywheel speed for every auto shot: the same as this percent in Red/Blue TeleOp (75% x 2500 = 1875 RPM). It already takes about 90% power, so going higher leaves little to recover with after a ball.
     // 2026-12-13: replaces the SHOT_TABLE lookup in the autos (the table's one row, 2700, was from the old wheel).
     public static final double AUTO_FLYWHEEL_PERCENT = 75;
+    // Feeder + intake run this long per shot in the four full autos. Log flywheel_20261213_085636: 3 balls reached the wheel
+    // 1.25, 3.25 and 4.04 s after feeding started, so the old 2 s shot only the first. That was the old shooter: time it again.
+    public static final double AUTO_SHOOT_MS = 4500;
+    // A drive in the four full autos gives up after AUTO_DRIVE_BASE_MS + its length at this average speed, so a blocked robot moves on.
+    public static final double AUTO_DRIVE_BASE_MS  = 1500;
+    public static final double AUTO_DRIVE_IN_PER_S = 20;
+
+    /** Time limit in ms for an auto drive of this many inches. */
+    public static double autoDriveLimitMs(double inches) {
+        return AUTO_DRIVE_BASE_MS + 1000 * inches / AUTO_DRIVE_IN_PER_S;
+    }
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
     // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
     // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.

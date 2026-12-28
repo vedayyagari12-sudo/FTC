@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -22,9 +23,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *
  * Path (field inches):
  *   Start   (80, 9)
- *   Path 1  -> (87, 31)      flywheel shoots 2 s
+ *   Path 1  -> (87, 31)      shoot for AUTO_SHOOT_MS
  *   Path 2  -> (94.3, 10.2)  intake 3 s
- *   Path 3  -> (87, 31)      flywheel shoots 2 s
+ *   Path 3  -> (87, 31)      shoot for AUTO_SHOOT_MS
  *   Path 4  -> (134, 18.9) done
  *
  * Order: wait 5 s (partner shoots first) -> flywheel revs up (robot waits) -> Path 1 -> shoot -> Path 2 -> intake (wait for the
@@ -56,7 +57,7 @@ public class FarBlueAlliance1 extends OpMode {
 
     /* ---------------- WAIT AFTER EACH PATH (milliseconds) ---------------- */
     // Path 1 = shoot, Path 2 = intake, Path 3 = shoot, Path 4 = nothing.
-    static final double[] WAIT_AFTER_MS = {2000, 3000, 2000, 200};
+    static final double[] WAIT_AFTER_MS = {AUTO_SHOOT_MS, 0, AUTO_SHOOT_MS, 200}; // the flower (Path 2) uses INTAKE_MS below
 
     /* ---------------- START DELAY: let the alliance partner shoot first ---------------- */
     /* ---------------- AT THE FLOWER ---------------- */
@@ -67,6 +68,8 @@ public class FarBlueAlliance1 extends OpMode {
     static final double END_BACK_IN = 3, END_LEFT_IN = 3; // at the very end: back up, then move left
 
     static final double START_DELAY_MS = 5000;
+    // Start Path 4 no later than this, even in the middle of the second shot, so the robot is parked when auto ends at 30 s.
+    static final double PARK_BY_S = 26;
 
     /* ---------------- MECHANISMS (names, powers and flywheel numbers are in RobotConfig.java) ---------------- */
     static final int ALLIANCE = TurretAim.BLUE;           // which HIVE the robot shoots at
@@ -87,6 +90,9 @@ public class FarBlueAlliance1 extends OpMode {
     private int step = 0;
     private State state = State.DONE;
     private final ElapsedTime waitTimer = new ElapsedTime();
+    private final ElapsedTime driveTimer = new ElapsedTime();
+    private double driveLimitMs;
+    private final ElapsedTime autoTimer = new ElapsedTime();
 
     @Override
     public void init() {
@@ -118,6 +124,8 @@ public class FarBlueAlliance1 extends OpMode {
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
 
+        TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
+
         follower.setPose(start);
 
 
@@ -141,6 +149,7 @@ public class FarBlueAlliance1 extends OpMode {
         updateAim();
         step = 0;
         // Wait first so the alliance partner can shoot, then rev the flywheel and drive.
+        autoTimer.reset();
         waitTimer.reset();
         state = State.START_DELAY;
     }
@@ -151,6 +160,16 @@ public class FarBlueAlliance1 extends OpMode {
         flywheel.setPower(flywheelPID.pidf(flywheelOn ? targetRpm : 0)); // every loop
         ramp.update(); // every loop
         updateAim();
+
+        if (step < 3 && autoTimer.seconds() >= PARK_BY_S) { // out of time: drop everything and go park
+            feedingMotor.setPower(0);
+            intakeMotor.setPower(0);
+            flywheelOn = false;
+            ramp.raise();
+            step = 3;
+            Pose now = follower.pose();
+            drive(line(now, new Pose(P4_X, P4_Y, Math.toRadians(P4_HEADING_DEG))).linear(now.heading(), Math.toRadians(P4_HEADING_DEG)));
+        }
 
         switch (state) {
             case START_DELAY:
@@ -165,14 +184,13 @@ public class FarBlueAlliance1 extends OpMode {
                 double t = waitTimer.milliseconds();
                 boolean atSpeed = Math.abs(flywheelRpm() - targetRpm) < FLYWHEEL_RPM_TOLERANCE;
                 if ((atSpeed && t >= REV_MIN_MS) || t >= REV_TIMEOUT_MS) {
-                    follower.follow(paths[0]);
-                    state = State.DRIVING;
+                    drive(paths[0]);
                 }
                 break;
             }
 
             case DRIVING:
-                if (follower.atParametricEnd()) {
+                if (driveDone()) {
                     runActionAfterPath(step);
                     waitTimer.reset();
                     if (step == 1) {
@@ -212,8 +230,7 @@ public class FarBlueAlliance1 extends OpMode {
                 if (follower.atParametricEnd() || waitTimer.milliseconds() >= MOVE_TIMEOUT_MS) {
                     stopActionAfterPath(step); // intake off, ramp up
                     step++;
-                    follower.follow(paths[step]);
-                    state = State.DRIVING;
+                    drive(paths[step]);
                 }
                 break;
 
@@ -236,8 +253,7 @@ public class FarBlueAlliance1 extends OpMode {
                     stopActionAfterPath(step);
                     step++;
                     if (step < paths.length) {
-                        follower.follow(paths[step]);
-                        state = State.DRIVING;
+                        drive(paths[step]);
                     } else {
                         followRobotRelative(-END_BACK_IN, 0, P4_HEADING_DEG); // last: 3 in back, then 3 in left
                         waitTimer.reset();
@@ -277,6 +293,22 @@ public class FarBlueAlliance1 extends OpMode {
         aim = TurretAim.aim(p.x(), p.y(), p.heading(), ALLIANCE);
     }
 
+    /** Starts a drive with a time limit (see AUTO_DRIVE_* in RobotConfig). */
+    private void drive(Path path) {
+        follower.follow(path);
+        driveLimitMs = autoDriveLimitMs(path.curve.length());
+        driveTimer.reset();
+        state = State.DRIVING;
+    }
+
+    /** True when the drive is over. If it ran out of time (blocked?), the robot stops pushing and stays where it is. */
+    private boolean driveDone() {
+        if (follower.atParametricEnd()) return true;
+        if (driveTimer.milliseconds() < driveLimitMs) return false;
+        follower.hold(follower.pose());
+        return true;
+    }
+
     private double flywheelRpm() {
         return flywheelPID.rpm();
     }
@@ -289,8 +321,9 @@ public class FarBlueAlliance1 extends OpMode {
                 ramp.lower();
                 break;
             case 0:
-            case 2: // shoot: flywheel is already running, so feed the balls in
+            case 2: // shoot: flywheel is already running, so feed the balls in (feeder + intake, like the TeleOp right trigger)
                 feedingMotor.setPower(FEED_POWER);
+                intakeMotor.setPower(INTAKE_MOTOR_POWER);
                 break;
             default: // 3: nothing
                 break;
@@ -302,6 +335,7 @@ public class FarBlueAlliance1 extends OpMode {
         switch (pathIndex) {
             case 0: // first shot finished
                 feedingMotor.setPower(0);
+                intakeMotor.setPower(0);
                 break;
             case 1:
                 intakeMotor.setPower(0);
@@ -310,6 +344,7 @@ public class FarBlueAlliance1 extends OpMode {
             case 2: // second shot finished
                 flywheelOn = false;
                 feedingMotor.setPower(0);
+                intakeMotor.setPower(0);
                 break;
         }
     }

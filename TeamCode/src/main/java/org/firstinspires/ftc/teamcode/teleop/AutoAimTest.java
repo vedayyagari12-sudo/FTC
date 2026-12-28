@@ -50,8 +50,7 @@ public class AutoAimTest extends BlueTeleOp {
     public void init() {
         super.init();                     // everything Blue TeleOp sets up, including the start pose and the turret motor
         tags = new HiveTags(hardwareMap);
-        telemetry.addLine("autoAimTest: the turret aims at the open blue CELL by itself.");
-        telemetry.update();
+        initNote = "autoAimTest: the turret aims at the open blue CELL by itself.";
     }
 
     @Override

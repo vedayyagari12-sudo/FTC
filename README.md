@@ -29,6 +29,10 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 | `website/` | Team website |
 | `FtcRobotController/` | FTC SDK app (do not edit) |
 
+## Upload to the robot
+
+Android Studio works as usual. On Linux: `./upload.sh` with the Control Hub on USB-C, or `./upload.sh wifi` on its Wi-Fi.
+
 ## OpModes on the Driver Hub
 
 | Name | File | What it does |
