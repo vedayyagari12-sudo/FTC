@@ -9,8 +9,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 /**
  * Turret Test - SIMPLIFIED to rule out code. No PID, no Pedro, no RUN_TO_POSITION, no stick math.
- * Every motor gets a plain fixed power. Encoders are only READ and shown, never used to control anything.
- * (The previous version is saved next to this file as Turrettest.java.bak.)
+ * Every motor gets a plain fixed power. Encoders are only READ and shown, except that the
+ * turret stops at the limits in RobotConfig. If its encoder is not counting it will NOT stop: let go of the bumper.
  *
  * CONTROLS (gamepad 2)
  *   A               : flywheel ON / OFF at a FIXED power
@@ -32,9 +32,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 @TeleOp(name = "Turret Test", group = "Test")
 public class Turrettest extends OpMode {
 
-    static final String TURRET_MOTOR_NAME = "turretmotor"; // must match the Robot Controller hardware config
     static final double TURRET_POWER = 0.3;                // turret speed while a bumper is held
-    static final double TURRET_TICKS_PER_DEG = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction -> only for the telemetry
     static final double TRIGGER_THRESHOLD = 0.9;
     static final double EXPECTED_MAX_RPM = 5400;            // what we think full power reaches; compare with "Max RPM seen"
 
@@ -101,6 +99,8 @@ public class Turrettest extends OpMode {
         double turret = 0;
         if (gamepad2.left_bumper && !gamepad2.right_bumper) turret = -TURRET_POWER;
         if (gamepad2.right_bumper && !gamepad2.left_bumper) turret = TURRET_POWER;
+        double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
+        if ((turret > 0 && turretDeg >= TURRET_MAX_RIGHT_DEG) || (turret < 0 && turretDeg <= -TURRET_MAX_LEFT_DEG)) turret = 0;
         turretMotor.setPower(turret);
 
         /* INTAKE + FEED */
@@ -114,6 +114,7 @@ public class Turrettest extends OpMode {
         int turretTicks = turretMotor.getCurrentPosition();
         telemetry.addData("Flywheel", "%s at %.0f%% power", flywheelOn ? "ON" : "OFF", flywheelPower * 100);
         telemetry.addData("Flywheel RPM (read only)", "%.0f", rpm);
+        if (flywheelOn && rpm < -200) telemetry.addLine("RPM IS NEGATIVE: motor power wires or encoder are swapped. Fix this before any speed-controlled OpMode.");
         telemetry.addData("Flywheel RPM range", flywheelOn && maxRpm > 0 ? String.format("%.0f to %.0f", minRpm, maxRpm) : "-");
         telemetry.addData("Max RPM seen", "%.0f  (%.0f%% of the expected %.0f)", bestRpm, bestRpm / EXPECTED_MAX_RPM * 100, EXPECTED_MAX_RPM);
         telemetry.addData("Flywheel encoder ticks", flywheel.getCurrentPosition());
@@ -132,6 +133,3 @@ public class Turrettest extends OpMode {
         feedingMotor.setPower(0);
     }
 }
-//
-
-//  

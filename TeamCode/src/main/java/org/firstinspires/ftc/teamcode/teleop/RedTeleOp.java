@@ -14,10 +14,11 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
- * Red TeleOp - drive, intake, flywheel, the turret motor (up to 180 degrees each side of its start) and the backspin ramp.
+ * Red TeleOp - drive, intake, flywheel, the turret motor (limits in RobotConfig) and the backspin ramp.
  * BlueTeleOp extends this class; only the HIVE used for the distance readout differs.
  *
  * CONTROLS
@@ -36,8 +37,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 LEFT TRIGGER  : hold = lower the flower ramp to the floor, let go = raise it (see FlowerRamp.java)
  *   Gamepad 2 RIGHT BUMPER  : hold = move the shooting backspin ramp UP (turretServo, slowly)
  *   Gamepad 2 LEFT BUMPER   : hold = move the shooting backspin ramp DOWN
- *   Gamepad 2 right stick X : turret spins at TURRET_MOTOR_POWER (deadzone TURRET_STICK_DEADZONE). Up to TURRET_MAX_DEG
- *                             each side of the start; at the limit it spins the other way until the stick is released.
+ *   Gamepad 2 right stick X : turret spins at TURRET_MOTOR_POWER (deadzone TURRET_STICK_DEADZONE). Stops at
+ *                             TURRET_MAX_LEFT_DEG / TURRET_MAX_RIGHT_DEG from the start (RobotConfig).
  *   Gamepad 2 BACK          : stop everything: flywheel and intake
  *
  * Odometry still runs: telemetry shows the robot pose and its distance to the CELL for checking against a tape.
@@ -58,7 +59,7 @@ public class RedTeleOp extends OpMode {
     DcMotor feedingMotor;
     FlowerRamp ramp;
     DcMotorEx turretMotor;              // spins the turret; encoder zero = turret facing the start
-    int turretMoveDir = 0;              // +1 / -1 while the stick is held (flips at a limit), 0 when released
+    final TurretGuard guard = new TurretGuard();
     Servo backspinRamp;                 // shooting backspin ramp; NOT commanded until the first bumper press
     double backspinPos = Double.NaN;
     final ElapsedTime backspinTimer = new ElapsedTime();
@@ -224,17 +225,11 @@ public class RedTeleOp extends OpMode {
     void updateTurret(Pose pose) {
         double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
         double stickX = gamepad2.right_stick_x;
-        if (Math.abs(stickX) < TURRET_STICK_DEADZONE) {
-            turretMoveDir = 0;                                  // released: stop, and the next push picks a fresh direction
-        } else {
-            if (turretMoveDir == 0) turretMoveDir = stickX > 0 ? 1 : -1;
-            // Past the limit in the direction it is moving: spin the other way instead.
-            if (turretMoveDir > 0 && turretDeg >= TURRET_MAX_DEG) turretMoveDir = -1;
-            else if (turretMoveDir < 0 && turretDeg <= -TURRET_MAX_DEG) turretMoveDir = 1;
-        }
-        turretMotor.setPower(turretMoveDir * TURRET_MOTOR_POWER);
-        telemetry.addData("Turret", "%.0f deg from start (limit +/-%.0f), %s", turretDeg, TURRET_MAX_DEG,
-                turretMoveDir == 0 ? "stopped" : turretMoveDir > 0 ? "turning right" : "turning left");
+        double power = Math.abs(stickX) < TURRET_STICK_DEADZONE ? 0 : Math.signum(stickX) * TURRET_MOTOR_POWER;
+        power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
+        turretMotor.setPower(power);
+        telemetry.addData("Turret", "%.0f deg from start (limits %.0f left, %.0f right), %s", turretDeg, TURRET_MAX_LEFT_DEG, TURRET_MAX_RIGHT_DEG,
+                guard.encoderDead ? TurretGuard.DEAD_MESSAGE : power == 0 ? "stopped" : power > 0 ? "turning right" : "turning left");
     }
 
     /* ---------------- INTAKE HELPERS ---------------- */

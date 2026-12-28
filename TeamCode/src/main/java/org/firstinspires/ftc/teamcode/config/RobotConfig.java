@@ -7,7 +7,7 @@ import com.pedropathing.math.Pose;
  * TeleOp picks it up. OpModes use these through: import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
  *
  * Two other files hold the rest of the robot's settings:
- *   TurretAim.java        - turret servo center / range / 90 degree limit each side / direction, turret pivot offset,
+ *   TurretAim.java        - turret pivot offset,
  *                           HIVE and CELL positions on the field.
  *   pedro/Constants.java  - drivetrain motor names and directions, Pinpoint pod offsets, tuned follower values
  *                           (AutoTune output is pasted there).
@@ -55,8 +55,11 @@ public class RobotConfig {
     // The turret faces the start (straight ahead) at the beginning of every match: the encoder is zeroed at INIT.
     public static final double TURRET_MOTOR_POWER    = 0.2;    // turret speed while the stick is pushed
     public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
-    public static final double TURRET_MAX_DEG        = 180.0;  // max turn each side of the start; at the limit it spins the other way
-    public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). TODO confirm on the robot
+    // Hard stops (turret build guide): 41.9 deg left, 252.9 right. 10 deg of margin on the left for coasting: TODO measure the coast.
+    // The right limit is kept short for the wires: TODO measure how far they let it turn. The turret stops at these limits.
+    public static final double TURRET_MAX_LEFT_DEG   = 31.9;
+    public static final double TURRET_MAX_RIGHT_DEG  = 150.0;
+    public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). Checked 2026-12-28: 90 deg = 540 ticks
     public static final double TURRET_DIRECTION      = -1.0;   // 2026-12-14: at +1.0 stick RIGHT turned the turret LEFT and the AprilTag aim ran away. Flips power AND encoder
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */

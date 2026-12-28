@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
@@ -35,12 +36,12 @@ import java.util.List;
  *   so it goes the long way round when the short way is blocked. A target in the blind zone cannot be reached: the
  *   turret waits at the nearer limit and the Driver Hub says OUT OF REACH.
  *
- * BEFORE IT CAN AIM: the measurement checklist (encoder fixed, TICKS_PER_DEG measured, wire limits, CELL positions).
- *   The aim stays OFF until TICKS_MEASURED = true.
+ * BEFORE IT CAN AIM: the measurement checklist (wire limits, CELL positions).
+ *   Until CELLS_MEASURED = true the aim starts OFF, and turning it on aims at the practice point.
  *
  * TURRET CONTROLS (the rest are Red TeleOp's, see RedTeleOp.java)
  *   Gamepad 2 LEFT STICK BUTTON : switch HIVE (RED / BLUE)
- *   Gamepad 2 RIGHT STICK BUTTON: aim ON / OFF (starts ON once TICKS_MEASURED is true)
+ *   Gamepad 2 RIGHT STICK BUTTON: aim ON / OFF (starts ON once CELLS_MEASURED is true)
  *   Gamepad 2 right stick X     : turn the turret by hand, ONLY while the aim is OFF (still kept inside the limits)
  */
 @TeleOp(name = "odoAimTest")
@@ -64,24 +65,11 @@ public class OdoAimTest extends RedTeleOp {
     static final int START_HIVE = 1;           // 1 = BLUE (the practice hive), 0 = RED
 
     /* ---------------- TURRET MEASUREMENTS (+ = right) ---------------- */
-    // 2026-12-16: with RobotConfig's 537.7*4/360 the turret went about 180 deg when the code thought about 50 (the encoder
-    // was not counting). Measure it (checklist Part 3), then set TICKS_MEASURED = true.
+    // Measured 2026-12-28: 90 deg clockwise = 540 ticks, so RobotConfig's number is right.
     static double TICKS_PER_DEG = TURRET_TICKS_PER_DEG;
-    static final boolean TICKS_MEASURED = false;
-    // Hard stops from the build site, minus a safety margin. MAX_RIGHT_DEG is also kept short for the wires: set both from
-    // the measured wire limits (checklist Part 4).
-    static final double STOP_MARGIN_DEG = 5.0;
-    static final double MAX_LEFT_DEG  = 41.9 - STOP_MARGIN_DEG;   // 36.9 deg left
-    static final double MAX_RIGHT_DEG = 150.0;                    // TODO wires: hard stop is 252.9
-
-    // Encoder watchdog: if the turret gets power but the ticks barely change for this long, the encoder is not counting
-    // (2026-12-16: ticks stayed 0 at 90 deg left and right). Power is cut so the turret cannot pull the wires.
-    static final double NO_COUNT_SECONDS = 0.5;
-    // "Not counting" = less than MIN_COUNT_TICKS of change. A half-working encoder flickers between 0 and 1.
-    static final int MIN_COUNT_TICKS = 5;
-    int ticksAtPowerStart = 0;
-    double poweredSince = -1;   // runtime when power started without the ticks changing, -1 = not powered
-    boolean encoderDead = false;
+    static final boolean TICKS_MEASURED = true;
+    // The limits and the "encoder not counting" stop are in TurretGuard.java.
+    static final double MAX_LEFT_DEG = TurretGuard.MAX_LEFT_DEG, MAX_RIGHT_DEG = TurretGuard.MAX_RIGHT_DEG;
 
     /* ---------------- APRILTAG DRIFT OFFSET ---------------- */
     static final double TAG_BLEND = 0.3;           // 0..1 per new tag reading: how fast the offset follows the tags
@@ -95,7 +83,7 @@ public class OdoAimTest extends RedTeleOp {
     boolean openKnown = false;  // false = no tags seen yet, openCell is a guess
     boolean hiveToggleReady = true;
 
-    boolean aimOn = TICKS_MEASURED;
+    boolean aimOn = TICKS_MEASURED && CELLS_MEASURED; // starts OFF until the CELL positions are real
     boolean aimToggleReady = true;
 
     @Override
@@ -155,7 +143,7 @@ public class OdoAimTest extends RedTeleOp {
         String tagNote = "no " + HIVE_NAMES[hive] + " tags in view";
         if (cell != null) {
             double seen = wrapDeg((turretDeg - cell.bearingDeg) - wantedRight);
-            if (!TICKS_MEASURED || encoderDead) {
+            if (!TICKS_MEASURED || guard.encoderDead) {
                 tagNote = cell.name + " seen, offset NOT used (encoder not measured / not counting)";
             } else if (Math.abs(seen) > MAX_TAG_OFFSET_DEG) {
                 tagNote = String.format("%s says %.1f deg off: too big, ignored", cell.name, seen);
@@ -193,24 +181,9 @@ public class OdoAimTest extends RedTeleOp {
             power = 0;
             mode = TICKS_MEASURED ? "AIM OFF (R-stick button)" : "AIM OFF: measure TICKS_PER_DEG first";
         }
-        // Never past the limits, also by hand.
-        if ((power > 0 && turretDeg >= MAX_RIGHT_DEG) || (power < 0 && turretDeg <= -MAX_LEFT_DEG)) {
-            power = 0;
-            mode += " (at the limit)";
-        }
-        // Watchdog: power on but no real tick change for NO_COUNT_SECONDS = encoder not counting. Stop until restart.
-        if (power == 0) {
-            poweredSince = -1;
-        } else if (poweredSince < 0 || Math.abs(ticks - ticksAtPowerStart) >= MIN_COUNT_TICKS) {
-            poweredSince = getRuntime();          // just started, or the encoder really moved: restart the clock
-            ticksAtPowerStart = ticks;
-        } else if (getRuntime() - poweredSince > NO_COUNT_SECONDS) {
-            encoderDead = true;
-        }
-        if (encoderDead) {
-            power = 0;
-            mode = "STOPPED: turret encoder not counting (check the encoder cable on the turretmotor port)";
-        }
+        power = guard.limit(power, turretDeg, ticks, getRuntime()); // never past the limits, also by hand
+        if (guard.atLimit) mode += " (at the limit)";
+        if (guard.encoderDead) mode = TurretGuard.DEAD_MESSAGE;
         turretMotor.setPower(power);
 
         telemetry.addData("Hive", "%s (gamepad 2 L-stick button switches), open CELL: %s%s",
