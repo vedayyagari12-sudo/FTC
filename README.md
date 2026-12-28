@@ -7,18 +7,25 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 
 ## Docs
 
-- [CODE_EXPLAINED.md](CODE_EXPLAINED.md): what every file does, how the autos and TeleOps work, and where to change settings.
-- [PEDRO_TUNING_CHECKLIST.md](PEDRO_TUNING_CHECKLIST.md): how to tune the drivetrain with Pedro AutoTune.
-- [HARDWARE_CONFIG.md](HARDWARE_CONFIG.md): the robot's `26season` hardware config (every motor, servo and sensor name with its hub and port).
+- [CODE_EXPLAINED.md](doc/CODE_EXPLAINED.md): what every file does, how the autos and TeleOps work, and where to change settings.
+- [PEDRO_TUNING_CHECKLIST.md](doc/PEDRO_TUNING_CHECKLIST.md): how to tune the drivetrain with Pedro AutoTune.
+- [HARDWARE_CONFIG.md](doc/HARDWARE_CONFIG.md): the robot's `26season` hardware config (every motor, servo and sensor name with its hub and port).
 
 ## Where things are
 
 | Folder | What is in it |
 |---|---|
-| `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All robot code (OpModes below, plus `RobotConfig`, `TurretAim`, `FlowerRamp`, `FlywheelPIDF`, `FlywheelStats`, `HiveTags`, `ExpirAuto`) |
-| `TeamCode/.../teamcode/pedro/` | Pedro Pathing 3 constants and tuning OpModes |
-| `doc/` | Hardware photos, legal docs, media, and `pedro-visualizer/` (path files for the Pedro visualizer) |
-| `archive/` | Old code kept for reference, not built: the 25-26 season OpModes, the old servo Turret Test, old IDE files |
+| `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All robot code, in the folders below |
+| `.../config/` | `RobotConfig`: start poses, hardware names, powers and flywheel numbers |
+| `.../subsystems/` | Shared mechanism code: `TurretAim`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags` |
+| `.../teleop/` | Red, Blue and Intake TeleOp, `AutoAimTest` |
+| `.../auto/` | The 4 full autos |
+| `.../auto/park/` | The 4 park autos and Red/Blue Auto Dead |
+| `.../auto/expir/` | `ExpirAuto` and the 4 experimental "(expir)" autos |
+| `.../testing/` | Bench tests and tuners |
+| `.../pedro/` | Pedro Pathing 3 constants and tuning OpModes |
+| `doc/` | The guides above, hardware photos, flywheel logs, legal docs, media, and `pedro-visualizer/` (path files for the Pedro visualizer) |
+| `archive/` | Old code kept for reference, not built: the 25-26 season OpModes and the old servo Turret Test |
 | `website/` | Team website |
 | `FtcRobotController/` | FTC SDK app (do not edit) |
 
