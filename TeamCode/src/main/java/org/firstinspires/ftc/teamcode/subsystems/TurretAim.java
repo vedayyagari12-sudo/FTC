@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static org.firstinspires.ftc.teamcode.config.RobotConfig.TURRET_MAX_LEFT_DEG;
+import static org.firstinspires.ftc.teamcode.config.RobotConfig.TURRET_MAX_RIGHT_DEG;
+
 /**
  * TurretAim - works out where the turret must point to shoot into the alliance's HIVE, from the robot pose.
  * Pure math (no hardware), so every auto can share it. See doc/CODE_EXPLAINED.md.
@@ -7,7 +10,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
  * Frame = Pedro Pathing 3: origin bottom-left, inches, audience wall y = 0, red wall x = 0, blue wall x = 144,
  * heading counter-clockwise from +x (the same numbers the autos already use).
  *
- * Turret limit: 90 degrees left and right of its starting position (straight ahead).
+ * Turret limits: TURRET_MAX_LEFT_DEG and TURRET_MAX_RIGHT_DEG in RobotConfig, from straight ahead.
  *
  * The HIVE sits in the middle of the field (pivot at 72, 72). Each alliance's HIVE has a CELL at the audience end
  * and one at the far end. The robot aims at the CELL on the half of the field it is standing on:
@@ -33,7 +36,6 @@ public class TurretAim {
     /* ---------------- TURRET SERVO (standard positional Servo, not continuous; Turrettest uses these too) ---------------- */
     static final double TURRET_CENTER    = 0.5;   // servo position that points the way the robot faces
     static final double TURRET_RANGE_DEG = 300.0; // TODO confirm: degrees of turret per full servo travel (goBILDA 2000 series = 300)
-    static final double TURRET_LIMIT_DEG = 90.0;  // turret can go this far to each side of its starting position: 180 degrees in total
     // +1: a LEFT (counter-clockwise) turn = higher servo position (what RedTeleOp assumes).
     // Turrettest's comment suggests the opposite, so test on the robot and flip to -1.0 if the turret turns the wrong way.
     static final double TURRET_SIGN      = 1.0;
@@ -42,7 +44,7 @@ public class TurretAim {
         public boolean targetFar;    // false = audience CELL, true = far CELL
         public double targetX, targetY;
         public double turretDeg;     // turret angle from straight ahead, counter-clockwise positive, clamped to the limit
-        public boolean outOfRange;   // the target needs more than TURRET_LIMIT_DEG, so turretDeg was clamped
+        public boolean outOfRange;   // the target is past a turret limit, so turretDeg was clamped
         public double servoPos;      // value for turretServo.setPosition()
         public double distanceIn;    // flat distance from the flywheel shaft to the CELL opening (for the shot table)
         public double heightIn;      // CELL_Z - SHOOTER_Z_IN
@@ -65,8 +67,8 @@ public class TurretAim {
 
         double fieldDeg = Math.toDegrees(Math.atan2(r.targetY - py, r.targetX - px));
         double raw = wrap180(fieldDeg - Math.toDegrees(headingRad));
-        r.turretDeg = Math.max(-TURRET_LIMIT_DEG, Math.min(TURRET_LIMIT_DEG, raw));
-        r.outOfRange = Math.abs(raw) > TURRET_LIMIT_DEG;
+        r.turretDeg = Math.max(-TURRET_MAX_RIGHT_DEG, Math.min(TURRET_MAX_LEFT_DEG, raw));
+        r.outOfRange = r.turretDeg != raw;
         r.servoPos = TURRET_CENTER + TURRET_SIGN * r.turretDeg / TURRET_RANGE_DEG;
         // The shooter points at the CELL, so the shaft sits on the pivot-to-CELL line, SHAFT_AHEAD_IN closer.
         r.distanceIn = Math.hypot(r.targetX - px, r.targetY - py) - SHAFT_AHEAD_IN;
@@ -79,7 +81,7 @@ public class TurretAim {
         return ((deg + 180) % 360 + 360) % 360 - 180;
     }
 
-    // Self-check: java TurretAim.java (numbers match the Desmos simulation's formulas).
+    // Self-check: run main() on a computer (numbers match the Desmos simulation's formulas).
     public static void main(String[] args) {
         Result r = aim(61, 34, Math.toRadians(90), RED);              // Close Red shooting spot
         check(!r.targetFar && near(r.targetX, 59.25, 1e-9) && near(r.targetY, 55.5, 1e-9), "close red target");
@@ -90,7 +92,7 @@ public class TurretAim {
         r = aim(57, 113, Math.toRadians(270), RED);                   // Far Red shooting spot, robot already faces the HIVE
         check(r.targetFar && !r.outOfRange, "far red in range");
         r = aim(60, 20, Math.toRadians(-90), RED);                    // facing away from the HIVE: needs about 180, so it clamps
-        check(r.outOfRange && near(Math.abs(r.turretDeg), 90, 1e-9), "clamp");
+        check(r.outOfRange && near(r.turretDeg, -TURRET_MAX_RIGHT_DEG, 1e-9), "clamp");
         r = aim(61, 34, Math.toRadians(90), RED, true);               // forced far CELL from the lower half
         check(r.targetFar && near(r.targetY, 88.5, 1e-9), "forced target");
         check(near(wrap180(190), -170, 1e-9) && near(wrap180(-180), -180, 1e-9), "wrap");

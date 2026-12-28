@@ -13,6 +13,7 @@ import java.util.List;
 
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 
 /**
  * autoAimTest (Blue only) - Blue TeleOp with the turret aiming itself at the OPEN blue CELL at all times.
@@ -28,8 +29,8 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
  *
  * WHICH CELL IS OPEN: the tags face the floor under each CELL, so only the open CELL's tags can be seen.
  * "BLUE SCORING" (tags 42-45) = the CELL away from the audience, "BLUE AUDIENCE" (tags 38-41) = the audience CELL.
- * Until a CELL has been seen, TurretAim's half-field rule picks. TurretAim clamps its angle to 90 degrees; the tag
- * correction can go to TURRET_MAX_DEG.
+ * Until a CELL has been seen, TurretAim's half-field rule picks. The turret stays inside
+ * TurretGuard's limits, and stops if its encoder is not counting.
  *
  * TURRET CONTROLS (the rest are Blue TeleOp's, see RedTeleOp.java)
  *   Gamepad 2 right stick X      : turn the turret by hand (overrides the aim while pushed)
@@ -67,9 +68,11 @@ public class AutoAimTest extends BlueTeleOp {
         TurretAim.Result odo = TurretAim.aim(pose.x(), pose.y(), pose.heading(), TurretAim.BLUE, far);
 
         // Turret angle, + = LEFT (counter-clockwise) like TurretAim. The encoder counts up turning RIGHT (positive power).
-        double turretLeftDeg = -turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
-        if (cell != null) tagOffsetDeg = (turretLeftDeg + cell.bearingDeg) - odo.turretDeg;
-        double targetLeftDeg = Range.clip(odo.turretDeg + tagOffsetDeg, -TURRET_MAX_DEG, TURRET_MAX_DEG);
+        int ticks = turretMotor.getCurrentPosition();
+        double turretLeftDeg = -ticks / TURRET_TICKS_PER_DEG;
+        // Past a limit odo.turretDeg is clamped, so the difference would be a false correction.
+        if (cell != null && !odo.outOfRange) tagOffsetDeg = (turretLeftDeg + cell.bearingDeg) - odo.turretDeg;
+        double targetLeftDeg = Range.clip(odo.turretDeg + tagOffsetDeg, -TurretGuard.MAX_RIGHT_DEG, TurretGuard.MAX_LEFT_DEG);
 
         double power;
         String mode;
@@ -80,10 +83,9 @@ public class AutoAimTest extends BlueTeleOp {
             power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg); // positive power turns RIGHT
             mode = power == 0 ? "ON TARGET" : "aiming";
         }
-        if ((power > 0 && -turretLeftDeg >= TURRET_MAX_DEG) || (power < 0 && -turretLeftDeg <= -TURRET_MAX_DEG)) {
-            power = 0;
-            mode += " (at the limit)";
-        }
+        power = guard.limit(power, -turretLeftDeg, ticks, getRuntime()); // never past the limits, also by hand
+        if (guard.atLimit) mode += " (at the limit)";
+        if (guard.encoderDead) mode = TurretGuard.DEAD_MESSAGE;
         turretMotor.setPower(power);
 
         telemetry.addData("Turret", "%s, now %.1f deg, target %.1f deg (+ = left), power %.2f", mode, turretLeftDeg, targetLeftDeg, power);

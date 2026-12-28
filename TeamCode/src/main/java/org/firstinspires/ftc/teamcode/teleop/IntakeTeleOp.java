@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 
 @TeleOp(name = "IntakeTeleOp")
 public class IntakeTeleOp extends OpMode {
@@ -16,7 +17,7 @@ public class IntakeTeleOp extends OpMode {
     DcMotor FrontLeftWheel, FrontRightWheel, BackLeftWheel, BackRightWheel;
     DcMotor IntakeMotor, FeedingMotor;
     DcMotorEx turretMotor;      // spins the turret; encoder zero = turret facing the start (set at INIT)
-    int turretMoveDir = 0;      // +1 / -1 while the right stick is held (flips at a limit), 0 when released
+    final TurretGuard guard = new TurretGuard();
     FlowerRamp ramp;            // two flower ramp servos (rampServo + rampServo2, mirrored)
 
     /* Names, powers and TURN_SCALE are in RobotConfig.java. */
@@ -103,19 +104,14 @@ public class IntakeTeleOp extends OpMode {
         /* -------- TURRET (gamepad2 right stick X) -------- */
         double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
         double stickX = gamepad2.right_stick_x;
-        if (Math.abs(stickX) < TURRET_STICK_DEADZONE) {
-            turretMoveDir = 0;
-        } else {
-            if (turretMoveDir == 0) turretMoveDir = stickX > 0 ? 1 : -1;
-            // Past the limit in the direction it is moving: spin the other way instead.
-            if (turretMoveDir > 0 && turretDeg >= TURRET_MAX_DEG) turretMoveDir = -1;
-            else if (turretMoveDir < 0 && turretDeg <= -TURRET_MAX_DEG) turretMoveDir = 1;
-        }
-        turretMotor.setPower(turretMoveDir * TURRET_MOTOR_POWER);
+        double power = Math.abs(stickX) < TURRET_STICK_DEADZONE ? 0 : Math.signum(stickX) * TURRET_MOTOR_POWER;
+        power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
+        turretMotor.setPower(power);
 
         telemetry.addData("Intake", intakeOn ? "RUNNING" : "STOPPED");
         telemetry.addData("Ramp", ramp.status());
-        telemetry.addData("Turret", "%.0f deg from start (limit +/-%.0f)", turretDeg, TURRET_MAX_DEG);
+        telemetry.addData("Turret", "%.0f deg from start (limits %.0f left, %.0f right) %s", turretDeg, TURRET_MAX_LEFT_DEG, TURRET_MAX_RIGHT_DEG,
+                guard.encoderDead ? TurretGuard.DEAD_MESSAGE : "");
         telemetry.update();
     }
 

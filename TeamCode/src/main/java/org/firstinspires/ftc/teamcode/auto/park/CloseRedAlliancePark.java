@@ -32,8 +32,8 @@ public class CloseRedAlliancePark extends OpMode {
     /* ---------------- PATH POINTS ---------------- */
     // The robot first CURVES wide around the hive support pole, then drives straight FORWARD to the park spot.
     static final double CURVE_CONTROL_X = 10, CURVE_CONTROL_Y = 16; // pulls the curve outward
-    static final double WAYPOINT_X = 8, WAYPOINT_Y = 54;   // where the curve ends (clear of the hive)
-    static final double PARK_X = 3, PARK_Y = 143.36;           // park spot (same end point as the full auto)
+    static final double WAYPOINT_X = 10, WAYPOINT_Y = 54;   // where the curve ends (clear of the hive)
+    static final double PARK_X = 10, PARK_Y = 134;           // park spot (same end point as the full auto)
     static final double HEADING_DEG = 90;                                  // heading is held the whole way
 
     private Follower follower;

@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Far Blue Alliance 1  -  from far_blue_alliance_1 (1).pp (Pedro visualizer v1.5.0).
  *
  * Path (field inches):
- *   Start   (80, 2)
+ *   Start   (80, 9)
  *   Path 1  -> (87, 31)      flywheel shoots 2 s
  *   Path 2  -> (94.3, 10.2)  intake 3 s
  *   Path 3  -> (87, 31)      flywheel shoots 2 s

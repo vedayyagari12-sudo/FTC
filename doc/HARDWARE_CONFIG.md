@@ -47,10 +47,10 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | `flywheel` | the four full autos, `Turrettest`, `RedTeleOp`, `BlueTeleOp`, `FlywheelTunerData` |
 | `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp`, `FlywheelTunerData` |
 | `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
-| `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest` (power control; encoder zeroed at INIT, limit `TURRET_MAX_DEG` in `RobotConfig.java`) |
+| `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest` (power control; encoder zeroed at INIT, limits `TURRET_MAX_LEFT_DEG` / `TURRET_MAX_RIGHT_DEG` in `RobotConfig.java`) |
 | `turretServo` | `RedTeleOp`, `BlueTeleOp` (backspin ramp, `BACKSPIN_*` in `RobotConfig.java`) |
 | `rampServo`, `rampServo2` | `FlowerRamp.java` (rampServo2 is reversed so the two turn opposite ways; the TeleOps and autos use it) |
-| `Webcam` | nothing (no camera is used) |
+| `Webcam` | `HiveTags.java` (AprilTag Testing Red/Blue, `AutoAimTest`, `OdoAimTest`) |
 
 Every OpMode in `TeamCode` asks only for names in this config, and reads them from `RobotConfig.java` (the drive motors and `pinpoint` are also named in `pedro/Constants.java`).
 

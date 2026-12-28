@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
+import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 
@@ -26,7 +27,8 @@ import java.util.List;
  *   Gamepad 1 left stick / right stick : drive / turn (Pedro, same as Red TeleOp)
  *   Gamepad 2 right stick X            : turn the turret by hand (overrides the auto-centering while pushed)
  *   Gamepad 2 Y                        : auto-centering ON / OFF (starts ON)
- * The turret encoder is zeroed at INIT (turret facing the start) and never turns past TURRET_MAX_DEG each way.
+ * The turret encoder is zeroed at INIT (turret facing the start) and never turns past TurretGuard's limits.
+ * If the encoder is not counting, the turret stops until the OpMode is restarted.
  */
 @TeleOp(name = "AprilTag Testing Red")
 public class AprilTagTestingRed extends OpMode {
@@ -39,6 +41,7 @@ public class AprilTagTestingRed extends OpMode {
     DcMotorEx turretMotor;
     Follower follower;
 
+    final TurretGuard guard = new TurretGuard();
     boolean autoAim = true;
     boolean yReady = true;
 
@@ -76,7 +79,8 @@ public class AprilTagTestingRed extends OpMode {
             autoAim = !autoAim;
             yReady = false;
         }
-        double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
+        int ticks = turretMotor.getCurrentPosition();
+        double turretDeg = ticks / TURRET_TICKS_PER_DEG;
         double stickX = gamepad2.right_stick_x;
         double power;
         String mode;
@@ -90,10 +94,9 @@ public class AprilTagTestingRed extends OpMode {
             power = 0;
             mode = autoAim ? "no HIVE tags in view" : "auto-centering OFF";
         }
-        if ((power > 0 && turretDeg >= TURRET_MAX_DEG) || (power < 0 && turretDeg <= -TURRET_MAX_DEG)) {
-            power = 0; // at the turret limit
-            mode += " (at the limit)";
-        }
+        power = guard.limit(power, turretDeg, ticks, getRuntime()); // never past the limits, also by hand
+        if (guard.atLimit) mode += " (at the limit)";
+        if (guard.encoderDead) mode = TurretGuard.DEAD_MESSAGE;
         turretMotor.setPower(power);
 
         /* -------- TELEMETRY -------- */

@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Far Red Alliance 1  -  the field is rotated 180 degrees from blue: x -> 144 - x, y -> 144 - y, heading + 180.
  *
  * Path (field inches):
- *   Start   (64, 142)
+ *   Start   (64, 135)
  *   Path 1  -> (57, 113)      flywheel shoots 2 s
  *   Path 2  -> (49.7, 133.8)  intake 3 s
  *   Path 3  -> (57, 113)      flywheel shoots 2 s

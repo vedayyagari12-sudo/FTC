@@ -28,8 +28,8 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
  *   B                : test 2, ball dip. Spins at the test speed's power with no PID. When telemetry says READY,
  *                      hold RIGHT TRIGGER all the way down until the ball shoots (about 2 s). Shows the ball's dip and the F
  *                      that holds that speed.
- *   Y                : test 3, PID check. Runs FlywheelPIDF at the test speed for PID_SECONDS. Let it settle for a second,
- *                      then hold RIGHT TRIGGER to shoot. Shows rise time, overshoot, steady error, noise, and each ball's
+ *   Y                : test 3, PID check. Runs FlywheelPIDF at the test speed for PID_SECONDS. Wait 4 seconds,
+ *                      then hold RIGHT TRIGGER to shoot. Shows if the speed is CONSISTENT (at any speed), then rise time, overshoot, steady error, noise, and each ball's
  *                      dip and recovery time.
  *   D-pad up/down    : test speed +5% / -5% of FLYWHEEL_MAX_RPM (the same percent as Red TeleOp; starts at 50% = 2700 RPM)
  *   D-pad left/right : pick the gain to change (P, I or F)
@@ -53,6 +53,9 @@ public class FlywheelTunerData extends OpMode {
     static final double DIP_WINDOW_SECONDS = 3.0; // test 2 watches this long after the trigger: balls reach the wheel 1.2-1.8 s after it (2026-12-13 log)
     static final double DROP_LOOKBACK_SECONDS = 0.2; // a ball's dip is a sharp drop from the highest RPM this recently (the feeder's slow battery sag is not)
     static final double STOPPED_RPM = 50;         // test 1 only starts below this speed
+    static final double NEGATIVE_RPM = -200;      // below this while driving forward = swapped wires: every test stops
+    static final double NO_COUNT_SECONDS = 1.0;   // real power for this long and still under STOPPED_RPM = no encoder signal or a stuck wheel
+    static final double INTEGRAL_SECONDS = 0.85;  // suggested I = P / this (what worked on 2026-12-13; the tuner page's 20 x tau was too slow)
     static final double TRIGGER_THRESHOLD = 0.9;
     static final double[] GAIN_STEPS = {1.25, 1.25, 1.05}; // RB / LB multiply / divide P, I, F by this (F needs fine steps)
     static final double QUIET_SECONDS = 0.5;      // test 3's steady numbers skip this long after feeding or a dip
@@ -145,10 +148,19 @@ public class FlywheelTunerData extends OpMode {
             message = "Stopped.";
         }
 
+        // A wrong or missing RPM would make FlywheelPIDF run away to full power, so stop (powerOut is still the last loop's power).
+        if (state != State.IDLE && rpm < NEGATIVE_RPM) {
+            state = State.IDLE;
+            message = "STOPPED: RPM is negative. The motor's power wires or encoder are swapped.";
+        } else if (state != State.IDLE && powerOut >= 0.3 && now - stateStart > NO_COUNT_SECONDS && Math.abs(rpm) < STOPPED_RPM) {
+            state = State.IDLE;
+            message = "STOPPED: RPM stays near 0. Check the encoder cable, and that the wheel turns freely.";
+        }
+
         switch (state) {
             case IDLE:
                 if (aPressed) {
-                    if (rpm < STOPPED_RPM) {
+                    if (Math.abs(rpm) < STOPPED_RPM) {
                         samples.clear();
                         start(State.SPINUP, now);
                     } else {
@@ -250,8 +262,9 @@ public class FlywheelTunerData extends OpMode {
         /* -------- TELEMETRY -------- */
         telemetry.addData("Step", state == State.READY ? "READY: hold right trigger until the ball shoots (about 2 s)" : state.toString());
         if (!message.isEmpty()) telemetry.addLine(message);
-        telemetry.addData("Flywheel", "%.0f RPM (target %.0f), battery %.1f V", rpm, targetOut, volts);
-        telemetry.addData("Test speed (D-pad up/down)", "%.0f%% = %.0f RPM", shotPower * 100, shotPower * FLYWHEEL_MAX_RPM);
+        telemetry.addData("Flywheel", "%.0f RPM%s, power %.0f%%, battery %.1f V", rpm,
+                targetOut > 0 ? String.format(Locale.US, " (target %.0f)", targetOut) : "", powerOut * 100, volts);
+        telemetry.addData("Test speed (D-pad up/down)", "test 2: %.0f%% power, test 3: %.0f RPM", shotPower * 100, shotPower * FLYWHEEL_MAX_RPM);
         telemetry.addData("Gains (D-pad L/R picks, RB/LB)", gainsLine());
         if (flywheelPIDF.kP != FLYWHEEL_P || flywheelPIDF.kI != FLYWHEEL_I || flywheelPIDF.kF != FLYWHEEL_F) {
             telemetry.addLine(String.format(Locale.US, "RobotConfig: FLYWHEEL_P = %.3g, FLYWHEEL_I = %.3g, FLYWHEEL_F = %.3g",
@@ -269,9 +282,12 @@ public class FlywheelTunerData extends OpMode {
         if (spinup != null) {
             telemetry.addLine(String.format(Locale.US, "K %.0f RPM at full power (at %.0f V), tau %.2f s, noise +/-%.0f RPM, loop %.0f ms",
                     spinup[0], FLYWHEEL_NOMINAL_VOLTS, spinup[1], spinup[2], spinup[3]));
-            if (spinup[1] > LAMBDA) {
+            double neededRpm = Math.max(shotPower, AUTO_FLYWHEEL_PERCENT / 100) * FLYWHEEL_MAX_RPM;
+            if (spinup[0] < neededRpm) {
+                telemetry.addLine(String.format(Locale.US, "TOO SLOW: cannot reach %.0f RPM. Fix the flywheel first (battery, wires, belt, rubbing). No gains suggested.", neededRpm));
+            } else if (spinup[1] > LAMBDA) {
                 double kP = (spinup[1] / LAMBDA - 1) / spinup[0];
-                telemetry.addLine(String.format(Locale.US, "Tuner-rule gains: P %.3g  I %.3g  F %.3g", kP, kP / (20 * spinup[1]), 1 / spinup[0]));
+                telemetry.addLine(String.format(Locale.US, "Suggested gains: P %.3g  I %.3g  F %.3g", kP, kP / INTEGRAL_SECONDS, 1 / spinup[0]));
             }
             if (spinup[4] > 0) telemetry.addLine("RPM was still climbing at the end: raise SPINUP_SECONDS and rerun test 1.");
         } else {

@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 /**
  * Far Blue Dead Auto  -  drives to the parking zone and stops. No flywheel, no intake.
  * Same end point as the full auto for this side. No flywheel, no intake.
- * Place the robot at the start pose (80, 2) facing 90 degrees before INIT.
+ * Place the robot at the start pose (80, 9) facing 90 degrees before INIT.
  * Edit the points below if the robot parks in the wrong spot.
  */
 @Autonomous(name = "Far Blue Dead Auto", group = "Auto")
@@ -29,7 +29,7 @@ public class FarBlueAlliancePark extends OpMode {
     static final double START_DELAY_MS = 0;
 
     /* ---------------- PATH POINTS ---------------- */
-    static final double[] P1 = {139.8, 18.9, 90, 90}; // x, y, start heading, end heading
+    static final double[] P1 = {134, 18.9, 90, 90}; // x, y, start heading, end heading
 
     private static final double[][] POINTS = {P1};
 
