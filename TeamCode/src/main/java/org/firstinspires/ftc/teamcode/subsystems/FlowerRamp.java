@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static org.firstinspires.ftc.teamcode.config.RobotConfig.FLOWER_RAMP_DOWN_POS;
+import static org.firstinspires.ftc.teamcode.config.RobotConfig.FLOWER_RAMP_UP_POS;
+
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -14,7 +17,7 @@ import java.io.File;
 
 /**
  * FlowerRamp - the flower ramp code in one file (same logic as RampControl + the ramp numbers from RobotConfig).
- * Drop this file into TeamCode next to the other OpModes. It does not depend on RobotConfig.
+ * The floor and top positions are in RobotConfig (FLOWER_RAMP_DOWN_POS / FLOWER_RAMP_UP_POS).
  *
  * Hardware: two standard POSITION servos (not CRServo), one on each side of the ramp:
  *           "rampServo"  = Expansion Hub servo port 0
@@ -42,21 +45,18 @@ import java.io.File;
  * Find "all the way down" and "all the way up" with the "Ramp Test" OpMode: move the ramp with the D-pad and bumpers,
  * press A to save the floor and Y to save the top. Both are saved on the Control Hub (/sdcard/FIRST/flower_ramp_down.txt
  * and flower_ramp_up.txt), every OpMode reads them at INIT, and they stay there when new code is installed.
- * Without saved spots the ramp uses DOWN_POS and UP_POS below.
+ * Without saved spots the ramp uses FLOWER_RAMP_DOWN_POS and FLOWER_RAMP_UP_POS in RobotConfig.
  */
 public class FlowerRamp {
 
     /* ---------------- RAMP NUMBERS (tune these) ---------------- */
     public static final String SERVO_NAME  = "rampServo";   // Expansion Hub servo 0
     public static final String SERVO2_NAME = "rampServo2";  // Control Hub servo 0 (runs the opposite way)
-    // Swapped 2026-12-12: with the two mirrored servos the old numbers ran backwards (hold = up, let go = down).
-    public static final double DOWN_POS   = 0.27;  // lowered: all the way down (set 2026-12-13). A floor saved by Ramp Test overrides it
     // Keep DOWN_EXTRA_DEG at 20: it sets the scale of every position here AND of the spots Ramp Test saved on the hub.
     // goBILDA servo: 500-2500 us = 300 degrees (set SERVO_RANGE_DEG to match your servo).
     public static final double DOWN_EXTRA_DEG = 20.0;   // extra travel past the old floor
     public static final double SERVO_RANGE_DEG = 300.0; // full travel of the servo for 500-2500 us
     public static final int    DOWN_EXTRA_US  = (int) Math.round(DOWN_EXTRA_DEG * 2000.0 / SERVO_RANGE_DEG); // about 133 us
-    public static final double UP_POS     = 0.84;  // resting: all the way up (set 2026-12-13). A top saved by Ramp Test overrides it
     // Both servos get the same command every loop, so a faster servo just gets there first. SPEED is how fast that command
     // moves; if it is slower than BOTH servos can physically turn, they stay together the whole way. Lower it if one still leads.
     public static final double SPEED      = 0.3;   // servo position units per second (bigger = faster). 0.3 = about 1.3 s for 0.4 of travel
@@ -68,7 +68,7 @@ public class FlowerRamp {
     private final ServoImplEx servo;
     private final ServoImplEx servo2;
     private final ElapsedTime timer = new ElapsedTime();
-    private double upPos, downPos;   // all the way up / down: the spots saved by Ramp Test, else UP_POS / DOWN_POS
+    private double upPos, downPos;   // all the way up / down: the spots saved by Ramp Test, else FLOWER_RAMP_UP_POS / FLOWER_RAMP_DOWN_POS
     private boolean upSaved, downSaved;
     private double pos;              // where we think the ramp is (no sensor: it starts the match folded up)
     private double target;
@@ -83,11 +83,11 @@ public class FlowerRamp {
         double savedUp = readSaved(UP_FILE), savedDown = readSaved(DOWN_FILE);
         upSaved = !Double.isNaN(savedUp);
         downSaved = !Double.isNaN(savedDown);
-        upPos = upSaved ? savedUp : UP_POS;
-        downPos = downSaved ? savedDown : DOWN_POS;
+        upPos = upSaved ? savedUp : FLOWER_RAMP_UP_POS;
+        downPos = downSaved ? savedDown : FLOWER_RAMP_DOWN_POS;
         if (upPos - downPos < MIN_TRAVEL) { // saved spots that do not make sense together: use the code's numbers
-            upPos = UP_POS;
-            downPos = DOWN_POS;
+            upPos = FLOWER_RAMP_UP_POS;
+            downPos = FLOWER_RAMP_DOWN_POS;
             upSaved = downSaved = false;
         }
         pos = target = upPos;
@@ -172,12 +172,12 @@ public class FlowerRamp {
         return true;
     }
 
-    /** Delete both saved spots, so every OpMode goes back to DOWN_POS and UP_POS. */
+    /** Delete both saved spots, so every OpMode goes back to FLOWER_RAMP_DOWN_POS and FLOWER_RAMP_UP_POS. */
     public void forgetSaved() {
         UP_FILE.delete();
         DOWN_FILE.delete();
-        upPos = UP_POS;
-        downPos = DOWN_POS;
+        upPos = FLOWER_RAMP_UP_POS;
+        downPos = FLOWER_RAMP_DOWN_POS;
         upSaved = downSaved = false;
     }
 

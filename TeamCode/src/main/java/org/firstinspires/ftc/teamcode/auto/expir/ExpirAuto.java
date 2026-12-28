@@ -49,13 +49,11 @@ import java.util.List;
  * What it does differently from the older autos: every step has a time limit, so a blocked robot moves on instead of
  * waiting forever; each drive starts from where the robot really is; a shot waits for the robot to stop and for the
  * flywheel to reach speed; shooting runs the feeder AND the intake (like the TeleOp trigger); the flower ramp uses
- * RAMP_DOWN / RAMP_UP below and starts lowering on the way to the flower.
+ * EXPIR_RAMP_DOWN_POS / EXPIR_RAMP_UP_POS (RobotConfig) and starts lowering on the way to the flower.
  */
 public abstract class ExpirAuto extends OpMode {
 
     /* ---------------- NUMBERS TO TUNE (all the "(expir)" autos share them) ---------------- */
-    public static final double RAMP_DOWN = 0.31;   // flower ramp while intaking
-    public static final double RAMP_UP   = 0.81;   // flower ramp the rest of the time
     // Feeder + intake run this long per shot. 2026-12-13 flywheel log: 3 balls reached the wheel 1.2, 3.3 and 4.0 s after
     // feeding started. Raise it if balls are left in the robot, lower it to save time.
     public static final double SHOOT_MS  = 3500;
@@ -434,7 +432,7 @@ public abstract class ExpirAuto extends OpMode {
         feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
-        ramp = new FlowerRamp(hardwareMap, RAMP_DOWN, RAMP_UP); // nothing moves during INIT; the first update() sends it up
+        ramp = new FlowerRamp(hardwareMap, EXPIR_RAMP_DOWN_POS, EXPIR_RAMP_UP_POS); // nothing moves during INIT; the first update() sends it up
 
         route();
         if (startPose == null || steps.isEmpty()) throw new IllegalStateException("route() must call start(...) and add steps");

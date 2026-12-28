@@ -64,10 +64,10 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 | File | What is in it |
 |---|---|
 | `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_DEG` 180, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 5400), `AUTO_FLYWHEEL_PERCENT` (66.7, so autos shoot at 3600 RPM), rev-up wait, shot table. |
-| `FlowerRamp.java` | Ramp floor `DOWN_POS` 0.27, top `UP_POS` 0.84, `SPEED`. Spots saved by Ramp Test on the hub override these. |
+| `FlowerRamp.java` | Ramp `SPEED` and servo ranges. The floor and top are in `RobotConfig.java`: `FLOWER_RAMP_DOWN_POS`, `FLOWER_RAMP_UP_POS` (`EXPIR_RAMP_*` for the expir autos). Spots saved by Ramp Test on the hub override the first two. |
 | `TurretAim.java` | HIVE and CELL positions, turret pivot offset (`PIVOT_FORWARD_IN` -5.5), shooter height. |
 | `pedro/Constants.java` | Drive motor names and directions, Pinpoint pod offsets, tuned path-following values. Only replace with AutoTune output. |
-| `ExpirAuto.java` | Settings for the "(expir)" autos: ramp 0.31 / 0.81, shot time, intake time, flower reach-in, time limits. |
+| `ExpirAuto.java` | Settings for the "(expir)" autos: shot time, intake time, flower reach-in, time limits. |
 
 Path points and per-path waits stay in each auto.
 
