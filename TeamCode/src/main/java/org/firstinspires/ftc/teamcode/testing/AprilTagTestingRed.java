@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
+import org.firstinspires.ftc.teamcode.subsystems.AngleHistory;
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -42,6 +43,10 @@ public class AprilTagTestingRed extends OpMode {
     Follower follower;
 
     final TurretGuard guard = new TurretGuard();
+    static final double TAG_TIMEOUT_S = 0.5; // no new camera frame for this long: stop aiming
+    final AngleHistory turretHistory = new AngleHistory();
+    double targetDeg = Double.NaN; // turret angle that centers the CELL, + = right. NaN = no tags in the last frame
+    double lastFrameTime = 0;
     boolean autoAim = true;
     boolean yReady = true;
 
@@ -81,14 +86,23 @@ public class AprilTagTestingRed extends OpMode {
         }
         int ticks = turretMotor.getCurrentPosition();
         double turretDeg = ticks / TURRET_TICKS_PER_DEG;
+        // Each frame gives a turret angle to go to, from where the turret was when the picture was taken. The encoder does the rest
+        // until the next frame.
+        turretHistory.add(System.nanoTime(), turretDeg);
+        if (tags.isNewFrame()) {
+            lastFrameTime = getRuntime();
+            targetDeg = target == null ? Double.NaN : turretHistory.at(target.frameNanos) - target.bearingDeg; // bearing is + = left
+        } else if (getRuntime() - lastFrameTime > TAG_TIMEOUT_S) {
+            targetDeg = Double.NaN;
+        }
         double stickX = gamepad2.right_stick_x;
         double power;
         String mode;
         if (Math.abs(stickX) > TURRET_STICK_DEADZONE) {
             power = Math.signum(stickX) * TURRET_MOTOR_POWER;
             mode = "by hand";
-        } else if (autoAim && target != null) {
-            power = HiveTags.aimPower(target.bearingDeg);
+        } else if (autoAim && !Double.isNaN(targetDeg)) {
+            power = HiveTags.aimPower(turretDeg - targetDeg); // aimPower takes + = left
             mode = power == 0 ? "CENTERED" : "centering";
         } else {
             power = 0;
@@ -100,7 +114,7 @@ public class AprilTagTestingRed extends OpMode {
         turretMotor.setPower(power);
 
         /* -------- TELEMETRY -------- */
-        telemetry.addData("Turret", "%s, %.0f deg from start, power %.2f", mode, turretDeg, power);
+        telemetry.addData("Turret", "%s, %.1f deg from start, target %.1f, power %.2f (+ = right)", mode, turretDeg, targetDeg, power);
         telemetry.addData("Target", target == null ? "none"
                 : String.format("%s, middle of %d of 4 tags at %.1f deg (+ = left)", target.name, target.tagsSeen, target.bearingDeg));
         tags.addTelemetry(telemetry, detections, hiveClusters());

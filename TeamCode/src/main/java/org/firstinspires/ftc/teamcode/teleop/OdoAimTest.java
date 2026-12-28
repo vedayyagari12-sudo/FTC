@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.subsystems.AngleHistory;
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
@@ -77,6 +78,8 @@ public class OdoAimTest extends RedTeleOp {
     HiveTags tags;
     double tagOffsetDeg = 0;   // + = right; tag direction minus odometry direction, kept when the tags leave view
     boolean tagOffsetSet = false;
+    String tagNote = "no camera frame yet";
+    final AngleHistory offOdo = new AngleHistory(); // turret angle minus odometry direction, + = right
 
     int hive = START_HIVE;
     int openCell = 0;           // index in HIVE_CELLS[hive] of the open CELL
@@ -110,6 +113,8 @@ public class OdoAimTest extends RedTeleOp {
             openKnown = false;
             tagOffsetDeg = 0;
             tagOffsetSet = false;
+            offOdo.clear();
+            tagNote = "hive switched";
             hiveToggleReady = false;
         }
 
@@ -122,7 +127,9 @@ public class OdoAimTest extends RedTeleOp {
         List<String> hiveCells = Arrays.asList(HIVE_CELLS[hive]);
         HiveTags.Cell cell = tags.bestCell(hiveCells, detections);
         if (cell != null) {
-            openCell = cell.name.equals(HIVE_CELLS[hive][1]) ? 1 : 0;
+            int seenCell = cell.name.equals(HIVE_CELLS[hive][1]) ? 1 : 0;
+            if (seenCell != openCell) offOdo.clear(); // the history was for the other CELL
+            openCell = seenCell;
             openKnown = true;
         }
         double aimX = CELL_AIM[hive][openCell][0];
@@ -139,10 +146,14 @@ public class OdoAimTest extends RedTeleOp {
 
         // AprilTag drift offset. The camera is on the turret, so the tags' direction from the robot's front is
         // turretDeg - bearingDeg (bearing is + = left). Only trusted with a working, measured encoder.
-        String tagNote = "no " + HIVE_NAMES[hive] + " tags in view";
-        if (cell != null) {
-            double seen = wrapDeg((turretDeg - cell.bearingDeg) - wantedRight);
-            if (!TICKS_MEASURED || guard.encoderDead) {
+        // Each frame counts once, with where the turret and robot were when it was taken (AngleHistory).
+        offOdo.add(System.nanoTime(), turretDeg - wantedRight);
+        if (tags.isNewFrame() && cell == null) tagNote = "no " + HIVE_NAMES[hive] + " tags in view";
+        if (tags.isNewFrame() && cell != null) {
+            double seen = wrapDeg(offOdo.at(cell.frameNanos) - cell.bearingDeg);
+            if (Double.isNaN(seen)) {
+                tagNote = cell.name + " seen, frame older than the turret history: skipped";
+            } else if (!TICKS_MEASURED || guard.encoderDead) {
                 tagNote = cell.name + " seen, offset NOT used (encoder not measured / not counting)";
             } else if (Math.abs(seen) > MAX_TAG_OFFSET_DEG) {
                 tagNote = String.format("%s says %.1f deg off: too big, ignored", cell.name, seen);

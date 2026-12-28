@@ -15,6 +15,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,6 +64,7 @@ public class HiveTags {
         public String ids = "";       // which ones, for telemetry
         public double bearingDeg;     // to the middle of the row, + = left of the camera's center
         public double rangeIn;        // average distance to its tags
+        public long frameNanos;       // when the picture was taken (System.nanoTime() clock), for AngleHistory
     }
 
     public HiveTags(HardwareMap hardwareMap) {
@@ -88,8 +90,20 @@ public class HiveTags {
                 .build();
     }
 
+    private List<AprilTagDetection> latest = new ArrayList<>();
+    private boolean newFrame = false;
+
+    /** The tags in the latest camera frame. Call once per loop. Loops are faster than the camera, so check isNewFrame(). */
     public List<AprilTagDetection> detections() {
-        return processor.getDetections();
+        List<AprilTagDetection> fresh = processor.getFreshDetections(); // null = no new frame since the last call
+        newFrame = fresh != null;
+        if (newFrame) latest = fresh;
+        return latest;
+    }
+
+    /** True if the last detections() call returned a frame not seen before. Only then is it a new reading to aim with. */
+    public boolean isNewFrame() {
+        return newFrame;
     }
 
     /** The CELL among these names with the most of its tags in view, or null if none is in view. */
@@ -119,6 +133,7 @@ public class HiveTags {
             slots[cell.tagsSeen] = SLOT_IN[slot];
             columns[cell.tagsSeen] = s.center.x;
             cell.tagsSeen++;
+            cell.frameNanos = s.frameAcquisitionNanoTime;
             cell.ids += (cell.ids.isEmpty() ? "" : " ") + s.id;
             if (s.ftcPose != null) { rangeSum += s.ftcPose.range; ranges++; }
         }
