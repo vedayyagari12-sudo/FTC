@@ -18,7 +18,7 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All robot code, in the folders below |
 | `.../config/` | `RobotConfig`: start poses, hardware names, powers and flywheel numbers |
 | `.../subsystems/` | Shared mechanism code: `TurretAim`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags` |
-| `.../teleop/` | Red, Blue and Intake TeleOp, `AutoAimTest` |
+| `.../teleop/` | Red, Blue and Intake TeleOp, `AutoAimTest`, `OdoAimTest` |
 | `.../auto/` | The 4 full autos |
 | `.../auto/park/` | The 4 park autos and Red/Blue Auto Dead |
 | `.../auto/expir/` | `ExpirAuto` and the 4 experimental "(expir)" autos |
@@ -45,3 +45,4 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 | Ramp Test | `RampTest.java` | Finds the flower ramp's floor and top and saves them on the hub |
 | AprilTag Testing Red / Blue | `AprilTagTestingRed.java`, `AprilTagTestingBlue.java` | Reads the HIVE AprilTags with `Webcam` (`HiveTags.java`) and centers the turret on the middle of the open CELL's tags |
 | autoAimTest | `AutoAimTest.java` | Blue TeleOp (same controls) with the turret aiming itself at the open blue CELL at all times (odometry + AprilTags, see `HiveTags.java`) |
+| odoAimTest | `OdoAimTest.java` | Red TeleOp with the turret aiming at the chosen HIVE from odometry + AprilTags. Unfinished: the aim stays off until `TICKS_PER_DEG` is measured |

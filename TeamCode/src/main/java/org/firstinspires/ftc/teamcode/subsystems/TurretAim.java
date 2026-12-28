@@ -24,8 +24,8 @@ public class TurretAim {
     /* ---------------- ROBOT (PLACEHOLDERS - measure on the robot) ---------------- */
     // Turret is back (2026-12-12). These were measured for the turret-less robot (pivot = flywheel shaft), so
     // re-measure: PIVOT_* = turret axis from the robot center, SHAFT_AHEAD_IN = flywheel shaft ahead of that axis.
-    static final double PIVOT_FORWARD_IN = -5.5; // TODO re-measure: turret axis about 5.5 in BEHIND the robot center (negative = behind)
-    static final double PIVOT_LEFT_IN    = 0;    // assumed centered side to side (negative = right); measure to confirm
+    public static final double PIVOT_FORWARD_IN = -5.5; // TODO re-measure: turret axis about 5.5 in BEHIND the robot center (negative = behind)
+    public static final double PIVOT_LEFT_IN    = 0;    // assumed centered side to side (negative = right); measure to confirm
     static final double SHOOTER_Z_IN     = 12; // TODO: height the ball leaves the shooter
     // The team measures shot distances from the flywheel shaft, so distanceIn is from the shaft too.
     static final double SHAFT_AHEAD_IN   = 0;  // TODO: flywheel shaft this far in FRONT of the turret pivot, along the way the shooter points (negative = behind)

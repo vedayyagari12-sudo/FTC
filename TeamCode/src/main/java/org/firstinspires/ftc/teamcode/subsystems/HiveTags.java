@@ -43,8 +43,8 @@ public class HiveTags {
 
     /* ---------------- HIVE TAGS (SDK 12.0 BioBuzz cluster layout) ---------------- */
     static final double TAG_SIZE_IN = 3.25;
-    static final String[] CELLS = {"RED SCORING", "RED AUDIENCE", "BLUE AUDIENCE", "BLUE SCORING"};
-    static final int FIRST_ID = 30;                         // CELLS[i] has tags FIRST_ID + 4*i ... + 3
+    public static final String[] CELLS = {"RED SCORING", "RED AUDIENCE", "BLUE AUDIENCE", "BLUE SCORING"};
+    public static final int FIRST_ID = 30;                         // CELLS[i] has tags FIRST_ID + 4*i ... + 3
     static final double[] SLOT_IN = {-6.5, -2.75, 2.75, 6.5}; // where each of the 4 tags sits along the row; the middle is 0
 
     /* ---------------- TURRET CENTERING (tune on the robot) ---------------- */

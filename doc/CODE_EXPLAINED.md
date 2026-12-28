@@ -23,7 +23,7 @@ What every part of the robot code does and how it fits together. Matches `main` 
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All team robot code, in the folders below. |
 | `.../config/` | `RobotConfig.java`, the shared settings. |
 | `.../subsystems/` | Shared helpers: `TurretAim`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags`. |
-| `.../teleop/` | `RedTeleOp`, `BlueTeleOp`, `AutoAimTest`, `IntakeTeleOp`. |
+| `.../teleop/` | `RedTeleOp`, `BlueTeleOp`, `AutoAimTest`, `OdoAimTest`, `IntakeTeleOp`. |
 | `.../auto/` | The 4 full autos. Park autos and Red/Blue Auto Dead are in `auto/park/`; `ExpirAuto` and the "(expir)" autos are in `auto/expir/`. |
 | `.../testing/` | Turret Test, Ramp Test, Flywheel Tuner Data (with `FlywheelStats`), AprilTag Testing. |
 | `.../pedro/` | Pedro Pathing setup (`Constants.java`) and the official AutoTune procedures. |
@@ -139,6 +139,10 @@ Extends `RedTeleOp` and only overrides `alliance()`, so the distance readout and
 ### `AutoAimTest.java` ("autoAimTest")
 
 Extends `BlueTeleOp` with the same controls, but `updateTurret()` aims the turret by itself at the open blue CELL, using odometry and a correction from the HIVE AprilTags (`HiveTags.java`).
+
+### `OdoAimTest.java` ("odoAimTest")
+
+Extends `RedTeleOp` and replaces only `updateTurret()`. The turret aims at the open CELL of the chosen HIVE from odometry, with a smoothed AprilTag correction. GP2 left stick button switches the HIVE, right stick button turns the aim on or off, and right stick X turns the turret by hand while the aim is off. Unfinished: the aim stays off until `TICKS_PER_DEG` is measured and `TICKS_MEASURED` is set to true, and the CELL aim points still need measuring.
 
 ### `IntakeTeleOp.java` ("IntakeTeleOp")
 
