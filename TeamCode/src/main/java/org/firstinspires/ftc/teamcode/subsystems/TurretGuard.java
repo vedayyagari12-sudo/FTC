@@ -19,7 +19,7 @@ public class TurretGuard {
     static final double CHECK_POWER = 0.2;   // enough to turn the turret for sure
     static final double STUCK_SECONDS = 0.2; // less power than that and no movement for this long: raise it to CHECK_POWER
     // Turning toward a limit: CHECK_POWER at most in the last SLOW_ZONE_DEG, so it does not coast past. Before that the top power
-    // comes down gradually. (A flat 30 deg zone made every left turn slow: the left limit is only 31.9 deg from the middle.)
+    // comes down gradually. (A flat 30 deg zone made every left turn slow: the left limit was only 31.9 deg from the middle.)
     static final double SLOW_ZONE_DEG = 12;
     static final double SLOW_DOWN_PER_DEG = 0.0125;
     // "Not counting" = less than MIN_COUNT_TICKS of change. A half-working encoder flickers between 0 and 1.
@@ -84,7 +84,7 @@ public class TurretGuard {
         g = new TurretGuard();
         check(g.limit(0.45, MAX_RIGHT_DEG - 10, 0, 0) == CHECK_POWER && g.limit(-0.45, MAX_RIGHT_DEG - 10, 90, 0.1) == -0.45, "slow toward a limit, fast away from it");
         g = new TurretGuard();
-        double mid = -g.limit(-0.45, 0, 0, 0), near = -g.limit(-0.45, -15, -90, 0.1);
+        double mid = -g.limit(-0.45, 0, 0, 0), near = -g.limit(-0.45, 17 - MAX_LEFT_DEG, -90, 0.1);
         check(mid > 0.4 && near > CHECK_POWER && near < mid, "left from the middle: fast, then slower");
         System.out.println("TurretGuard self-check passed");
     }

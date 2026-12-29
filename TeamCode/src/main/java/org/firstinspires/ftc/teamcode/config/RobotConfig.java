@@ -87,10 +87,11 @@ public class RobotConfig {
         if (push <= 0) return 0;
         return Math.signum(stick) * (TURRET_STICK_MIN_POWER + (TURRET_STICK_MAX_POWER - TURRET_STICK_MIN_POWER) * push * push);
     }
-    // Hard stops (turret build guide): 41.9 deg left, 252.9 right. 10 deg of margin on the left for coasting: TODO measure the coast.
-    // The right limit is kept short for the wires: TODO measure how far they let it turn. The turret stops at these limits.
-    public static final double TURRET_MAX_LEFT_DEG   = 31.9;
-    public static final double TURRET_MAX_RIGHT_DEG  = 150.0;
+    // The code's limits are what protects the wires. 2026-12-28: 90 each way to test (were 31.9 left, 150 right).
+    // The turret build guide lists hard stops at 41.9 left and 252.9 right, but the team says the turret has none: TODO check by
+    // hand with the robot OFF how far it turns each way before a wire gets tight, then set these about 15 deg less.
+    public static final double TURRET_MAX_LEFT_DEG   = 90.0;
+    public static final double TURRET_MAX_RIGHT_DEG  = 90.0;
     public static final double TURRET_TICKS_PER_DEG  = 537.7 * 4.0 / 360.0; // 312 RPM motor, 1:4 reduction (same as Turret Test). Checked 2026-12-28: 90 deg = 540 ticks
     public static final double TURRET_DIRECTION      = -1.0;   // 2026-12-14: at +1.0 stick RIGHT turned the turret LEFT and the AprilTag aim ran away. Flips power AND encoder
 
