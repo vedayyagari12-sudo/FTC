@@ -102,7 +102,7 @@ public class AprilTagTestingRed extends OpMode {
             power = Math.signum(stickX) * TURRET_MOTOR_POWER;
             mode = "by hand";
         } else if (autoAim && !Double.isNaN(targetDeg)) {
-            power = HiveTags.aimPower(turretDeg - targetDeg); // aimPower takes + = left
+            power = HiveTags.aimPower(turretDeg - targetDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG); // aimPower takes + = left
             mode = power == 0 ? "CENTERED" : "centering";
         } else {
             power = 0;

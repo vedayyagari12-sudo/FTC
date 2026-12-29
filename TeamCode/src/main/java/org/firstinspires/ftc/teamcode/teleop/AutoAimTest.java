@@ -88,7 +88,7 @@ public class AutoAimTest extends BlueTeleOp {
             power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
             mode = "by hand";
         } else {
-            power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg); // positive power turns RIGHT
+            power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG); // positive power turns RIGHT
             mode = power == 0 ? "ON TARGET" : "aiming";
         }
         power = guard.limit(power, -turretLeftDeg, ticks, getRuntime()); // never past the limits, also by hand

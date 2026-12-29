@@ -38,6 +38,10 @@ public class HiveTags {
     // TODO confirm: 70 is taken as the HORIZONTAL FOV. If it is the diagonal FOV, use 61 here (70 diagonal on a 16:10 sensor).
     static final double CAMERA_HFOV_DEG = 70.0;
     static final double FOCAL_PX = (CAMERA_WIDTH / 2.0) / Math.tan(Math.toRadians(CAMERA_HFOV_DEG / 2)); // about 914
+    // The camera sits this far to the RIGHT of the flywheel, seen from behind the shooter (measured 2026-12-28: 4 cm, same height).
+    // Centering the camera would point the shooter to the side (3 deg at 30 in), so bearingDeg is corrected for it.
+    // ASSUMES the camera points the same way as the shooter. Negative = camera on the left.
+    static final double CAMERA_RIGHT_IN = 4 / 2.54;
     // 1 = search the full-resolution image: finds small, far or tilted tags, but gives fewer frames per second.
     // Raise to 2 if the "Camera" telemetry fps is too low; lower numbers find more of the 4 tags.
     static final float DECIMATION = 1;
@@ -50,9 +54,11 @@ public class HiveTags {
 
     /* ---------------- TURRET CENTERING (tune on the robot) ---------------- */
     static final double AIM_TOLERANCE_DEG = 1.5;  // "centered" when the target is within this many degrees
-    static final double AIM_KP            = 0.008; // turret power per degree off center
+    static final double AIM_KP            = 0.015; // turret power per degree off center (was 0.008)
+    static final double AIM_KD            = 0.0006; // power taken off per deg/s of turret speed: raise it if the turret swings past the target
     static final double AIM_MIN_POWER     = 0.10; // smallest power that still turns the turret; raise it if the turret stops short
-    static final double AIM_MAX_POWER     = 0.20; // keep it slow: the camera lags the turret by a frame or two
+    static final double AIM_MAX_POWER     = 0.45; // top aiming speed (was 0.20). TurretGuard still slows it near the limits
+    static final double AIM_STOPPED_DEG_S = 15;   // AIM_MIN_POWER is only for getting going: not used above this speed
 
     final VisionPortal portal;
     final AprilTagProcessor processor;
@@ -62,7 +68,7 @@ public class HiveTags {
         public String name;
         public int tagsSeen;          // how many of its 4 tags are in view
         public String ids = "";       // which ones, for telemetry
-        public double bearingDeg;     // to the middle of the row, + = left of the camera's center
+        public double bearingDeg;     // from where the SHOOTER points to the middle of the row, + = left
         public double rangeIn;        // average distance to its tags
         public long frameNanos;       // when the picture was taken (System.nanoTime() clock), for AngleHistory
     }
@@ -138,8 +144,8 @@ public class HiveTags {
             if (s.ftcPose != null) { rangeSum += s.ftcPose.range; ranges++; }
         }
         if (cell.tagsSeen == 0) return null;
-        cell.bearingDeg = Math.toDegrees(Math.atan((CAMERA_WIDTH / 2.0 - rowMiddleColumn(slots, columns, cell.tagsSeen)) / FOCAL_PX));
         cell.rangeIn = ranges > 0 ? rangeSum / ranges : Double.NaN;
+        cell.bearingDeg = shooterBearingDeg((CAMERA_WIDTH / 2.0 - rowMiddleColumn(slots, columns, cell.tagsSeen)) / FOCAL_PX, cell.rangeIn);
         return cell;
     }
 
@@ -156,11 +162,26 @@ public class HiveTags {
         return (su - slope * sx) / n;
     }
 
-    /** Turret power that turns toward a target this many degrees off (+ = left). 0 when centered. Positive power = RIGHT. */
-    public static double aimPower(double offDeg) {
+    /**
+     * Bearing of the target from the shooter, + = left. tanLeft = how far left of the camera's center line the target is, divided
+     * by its distance. The shooter's line runs CAMERA_RIGHT_IN to the left of the camera's.
+     */
+    static double shooterBearingDeg(double tanLeft, double rangeIn) {
+        double shift = rangeIn > 0 ? CAMERA_RIGHT_IN / rangeIn : 0; // unknown distance (NaN): no correction
+        return Math.toDegrees(Math.atan(tanLeft - shift));
+    }
+
+    /**
+     * Turret power that turns toward a target this many degrees off (+ = left). 0 when centered. Positive power = RIGHT.
+     * turretDegPerSec = how fast the turret turns now, + = RIGHT. It eases off early so the turret does not swing past.
+     */
+    public static double aimPower(double offDeg, double turretDegPerSec) {
         if (Math.abs(offDeg) <= AIM_TOLERANCE_DEG) return 0;
-        double magnitude = Range.clip(Math.abs(offDeg) * AIM_KP, AIM_MIN_POWER, AIM_MAX_POWER);
-        return offDeg > 0 ? -magnitude : magnitude;
+        double right = offDeg > 0 ? -1 : 1;                 // the way to turn
+        double speed = turretDegPerSec * right;             // + = already turning that way
+        double magnitude = Math.abs(offDeg) * AIM_KP - speed * AIM_KD;
+        if (speed < AIM_STOPPED_DEG_S) magnitude = Math.max(magnitude, AIM_MIN_POWER);
+        return right * Range.clip(magnitude, 0, AIM_MAX_POWER); // 0 = the motor brakes
     }
 
     /** Driver Hub lines for everything the camera sees: a headline, one line per CELL in view, then any other tag. */
@@ -169,7 +190,7 @@ public class HiveTags {
         for (String name : CELLS) {
             Cell c = cell(name, detections);
             if (c == null) continue;
-            telemetry.addLine(String.format("  %s: %d of 4 tags (%s), middle at %.1f deg (+ = left), %.0f in%s",
+            telemetry.addLine(String.format("  %s: %d of 4 tags (%s), shooter off by %.1f deg (+ = left), %.0f in%s",
                     c.name, c.tagsSeen, c.ids, c.bearingDeg, c.rangeIn, ourCells.contains(c.name) ? "  <- our HIVE" : ""));
         }
         for (AprilTagDetection d : detections) {
