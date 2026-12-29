@@ -31,21 +31,26 @@ import java.util.List;
  */
 public class HiveTags {
 
-    /* ---------------- CAMERA (goBILDA global shutter, 1280x800, up to 100 fps, 70 degree FOV) ---------------- */
+    /* ---------------- CAMERA (Arducam OV9782, global shutter, 1280x800 sensor, MJPEG up to 120 fps) ---------------- */
     static final String CAMERA_NAME = "Webcam";            // must match the Robot Controller config (USB)
-    static final int CAMERA_WIDTH = 1280, CAMERA_HEIGHT = 800;
+    // Sizes it supports: 1280x800, 1280x720, 800x600, 640x480, 320x240 (any other size fails at INIT). At 1280x800 the hub only
+    // managed 10 fps: unpacking and searching the pictures is the slow part, not the camera.
+    static final int CAMERA_WIDTH = 640, CAMERA_HEIGHT = 480;
     // No calibration file exists for this camera, so the lens model comes from the field of view.
     // TODO confirm: 70 is taken as the HORIZONTAL FOV. If it is the diagonal FOV, use 61 here (70 diagonal on a 16:10 sensor).
     static final double CAMERA_HFOV_DEG = 70.0;
-    static final double FOCAL_PX = (CAMERA_WIDTH / 2.0) / Math.tan(Math.toRadians(CAMERA_HFOV_DEG / 2)); // about 914
+    // The 70 degrees is for the full 1280 px width (914 px). ASSUMES 640x480 is the full 800 px height scaled down (x 0.6).
+    // TODO check: tape-measure camera to tags against the distance on the Driver Hub. If that is wrong, scale this by real / shown.
+    static final double FOCAL_PX = (1280 / 2.0) / Math.tan(Math.toRadians(CAMERA_HFOV_DEG / 2)) * CAMERA_HEIGHT / 800; // about 548
     // The camera sits this far to the RIGHT of the flywheel, seen from behind the shooter (measured 2026-12-28: 4 cm, same height).
     // Centering the camera would point the shooter to the side (3 deg at 30 in), so bearingDeg is corrected for it.
     // ASSUMES the camera points the same way as the shooter. Negative = camera on the left.
     static final double CAMERA_RIGHT_IN = 4 / 2.54;
     // 1 = search the full-resolution image: finds small, far or tilted tags, but gives fewer frames per second.
     // Raise to 2 if the "Camera" telemetry fps is too low; lower numbers find more of the 4 tags.
-    // Log aim_20261228_183158 at 1: only 4.4 frames per second, each 0.22 s old, which made the aim slow. Tags 30 to 62 in away.
-    static final float DECIMATION = 2;
+    // At 1280x800: 1 gave 4.4 fps with pictures 0.22 s old, 2 gave 10 fps and 0.11 s.
+    static final float DECIMATION = 1.5f;
+    static final double NO_PICTURE_SECONDS = 3; // no picture for this long: restart the camera stream
 
     /* ---------------- HIVE TAGS (SDK 12.0 BioBuzz cluster layout) ---------------- */
     static final double TAG_SIZE_IN = 3.25;
@@ -54,7 +59,7 @@ public class HiveTags {
     static final double[] SLOT_IN = {-6.5, -2.75, 2.75, 6.5}; // where each of the 4 tags sits along the row; the middle is 0
 
     /* ---------------- TURRET CENTERING (tune on the robot) ---------------- */
-    static final double AIM_TOLERANCE_DEG = 1.5;  // "centered" when the target is within this many degrees
+    public static final double AIM_TOLERANCE_DEG = 1.5;  // "centered" when the target is within this many degrees
     static final double AIM_KP            = 0.03;  // turret power per degree off center
     static final double AIM_KD            = 0.002; // power taken off per deg/s of turret speed: raise it if the turret swings past the target
     static final double AIM_MIN_POWER     = 0.13; // (0.10 only turned it about 10 deg/s) smallest power that still turns the turret; raise it if the turret stops short
@@ -92,7 +97,7 @@ public class HiveTags {
         portal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME))
                 .setCameraResolution(new Size(CAMERA_WIDTH, CAMERA_HEIGHT))
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG) // YUY2 cannot carry 1280x800 at a useful frame rate over USB 2
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG) // the camera's YUY2 modes only do 10 fps
                 .addProcessor(processor)
                 .build();
     }
@@ -104,8 +109,42 @@ public class HiveTags {
     public List<AprilTagDetection> detections() {
         List<AprilTagDetection> fresh = processor.getFreshDetections(); // null = no new frame since the last call
         newFrame = fresh != null;
-        if (newFrame) latest = fresh;
+        if (newFrame) {
+            latest = fresh;
+            lastPictureNanos = System.nanoTime();
+        } else if (secondsWithoutPicture() > NO_PICTURE_SECONDS) {
+            latest = new ArrayList<>(); // too old to use
+            restartIfStuck();
+        }
         return latest;
+    }
+
+    // 2026-12-28: in 5 of 10 recorded runs the camera sent no pictures at all. Restart its stream when that happens.
+    private long lastPictureNanos = System.nanoTime(), lastRestartNanos = System.nanoTime();
+    private int restarts = 0;
+
+    private double secondsWithoutPicture() {
+        return (System.nanoTime() - lastPictureNanos) / 1e9;
+    }
+
+    /** Stops the stream, and starts it again in a later loop when the camera is ready. Both run in the background. */
+    private void restartIfStuck() {
+        VisionPortal.CameraState state = portal.getCameraState();
+        if (state == VisionPortal.CameraState.STREAMING && (System.nanoTime() - lastRestartNanos) / 1e9 > NO_PICTURE_SECONDS) {
+            lastRestartNanos = System.nanoTime();
+            restarts++;
+            portal.stopStreaming();
+        } else if (state == VisionPortal.CameraState.CAMERA_DEVICE_READY) {
+            lastRestartNanos = System.nanoTime();
+            portal.resumeStreaming();
+        }
+    }
+
+    /** "" while pictures arrive, otherwise what is wrong, for the Driver Hub. */
+    public String cameraProblem() {
+        double s = secondsWithoutPicture();
+        if (s < NO_PICTURE_SECONDS) return "";
+        return String.format("NO CAMERA PICTURES for %.0f s (%s, restarted %d times). Check the camera cable.", s, portal.getCameraState(), restarts);
     }
 
     /** True if the last detections() call returned a frame not seen before. Only then is it a new reading to aim with. */
@@ -201,6 +240,7 @@ public class HiveTags {
             }
         }
         telemetry.addData("Camera", "%s, %.0f fps", portal.getCameraState(), portal.getFps());
+        if (!cameraProblem().isEmpty()) telemetry.addLine(cameraProblem());
     }
 
     public void close() {

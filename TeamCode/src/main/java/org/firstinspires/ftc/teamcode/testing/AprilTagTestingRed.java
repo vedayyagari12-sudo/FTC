@@ -105,10 +105,10 @@ public class AprilTagTestingRed extends OpMode {
             mode = "by hand";
         } else if (autoAim && !Double.isNaN(targetDeg)) {
             power = HiveTags.aimPower(turretDeg - targetDeg, degPerSec); // aimPower takes + = left
-            mode = power == 0 ? "CENTERED" : "centering";
+            mode = Math.abs(turretDeg - targetDeg) <= HiveTags.AIM_TOLERANCE_DEG ? "CENTERED" : "centering"; // power is also 0 while braking
         } else {
             power = 0;
-            mode = autoAim ? "no HIVE tags in view" : "auto-centering OFF";
+            mode = !autoAim ? "auto-centering OFF" : tags.cameraProblem().isEmpty() ? "no HIVE tags in view" : "NO CAMERA PICTURES";
         }
         power = guard.limit(power, turretDeg, ticks, getRuntime()); // never past the limits, also by hand
         if (guard.atLimit) mode += " (at the limit)";

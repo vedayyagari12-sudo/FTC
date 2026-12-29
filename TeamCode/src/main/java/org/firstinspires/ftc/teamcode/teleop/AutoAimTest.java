@@ -89,7 +89,7 @@ public class AutoAimTest extends BlueTeleOp {
             mode = "by hand";
         } else {
             power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG); // positive power turns RIGHT
-            mode = power == 0 ? "ON TARGET" : "aiming";
+            mode = Math.abs(targetLeftDeg - turretLeftDeg) <= HiveTags.AIM_TOLERANCE_DEG ? "ON TARGET" : "aiming";
         }
         power = guard.limit(power, -turretLeftDeg, ticks, getRuntime()); // never past the limits, also by hand
         if (guard.atLimit) mode += " (at the limit)";
