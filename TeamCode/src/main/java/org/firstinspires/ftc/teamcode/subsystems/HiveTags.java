@@ -129,14 +129,19 @@ public class HiveTags {
 
     /** Stops the stream, and starts it again in a later loop when the camera is ready. Both run in the background. */
     private void restartIfStuck() {
-        VisionPortal.CameraState state = portal.getCameraState();
-        if (state == VisionPortal.CameraState.STREAMING && (System.nanoTime() - lastRestartNanos) / 1e9 > NO_PICTURE_SECONDS) {
-            lastRestartNanos = System.nanoTime();
-            restarts++;
-            portal.stopStreaming();
-        } else if (state == VisionPortal.CameraState.CAMERA_DEVICE_READY) {
-            lastRestartNanos = System.nanoTime();
-            portal.resumeStreaming();
+        try {
+            VisionPortal.CameraState state = portal.getCameraState();
+            if (state == VisionPortal.CameraState.STREAMING && (System.nanoTime() - lastRestartNanos) / 1e9 > NO_PICTURE_SECONDS) {
+                lastRestartNanos = System.nanoTime();
+                restarts++;
+                portal.stopStreaming();
+            } else if (state == VisionPortal.CameraState.CAMERA_DEVICE_READY) {
+                lastRestartNanos = System.nanoTime();
+                portal.resumeStreaming();
+            }
+        } catch (RuntimeException e) {
+            // The SDK throws if the camera changed state in between (cable pulled out). Never stop a match TeleOp for that:
+            // the turret aims from odometry, and cameraProblem() tells the drivers.
         }
     }
 
