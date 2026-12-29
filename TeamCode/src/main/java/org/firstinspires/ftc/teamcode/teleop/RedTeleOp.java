@@ -11,16 +11,21 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import org.firstinspires.ftc.teamcode.subsystems.AutoAim;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
+import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
+import java.util.List;
 
 /**
  * Red TeleOp - drive, intake, flywheel, the turret motor (limits in RobotConfig) and the backspin ramp.
- * BlueTeleOp extends this class; only the HIVE used for the distance readout differs.
+ * BlueTeleOp extends this class; only the HIVE it aims at and measures the distance to differs.
  *
  * CONTROLS
  *   Gamepad 1 left stick    : drive (forward / strafe)
@@ -40,13 +45,18 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 LEFT BUMPER   : hold = move the shooting backspin ramp DOWN
  *   Gamepad 2 right stick X : turn the turret, faster the further the stick is pushed (TURRET_STICK_*). Stops at
  *                             TURRET_MAX_LEFT_DEG / TURRET_MAX_RIGHT_DEG from the start (RobotConfig).
- *   Gamepad 2 BACK          : stop everything: flywheel and intake
+ *                             Works with auto-aim on too: the stick wins while it is pushed.
+ *   Gamepad 2 RIGHT STICK BUTTON : auto-aim ON / OFF (starts OFF). The turret keeps pointing at the open CELL, from odometry
+ *                             and the HIVE AprilTags (AutoAim.java). It only turns the turret; the flywheel speed is still yours.
+ *   Gamepad 2 LEFT STICK BUTTON  : forget what the camera saw, back to odometry only (if the aim looks wrong)
+ *   Gamepad 2 BACK          : stop everything: flywheel, intake and auto-aim
  *   BETWEEN INIT AND START, gamepad 2 X : make the way the turret faces now "straight ahead" (only if the angle shown is wrong)
  *
  * RESTARTING in a match is safe: the turret zero is kept (TurretMotor.java), and so is the robot pose if TeleOp ran less than
  * TELEOP_RESUME_SECONDS ago (RobotConfig).
  *
- * Odometry still runs: telemetry shows the robot pose and its distance to the CELL for checking against a tape.
+ * If the camera is missing, everything still works and the aim uses odometry only.
+ * Telemetry shows the robot pose and its distance to the CELL for checking against a tape.
  * Hardware names, powers, PIDF gains and the start pose are in RobotConfig.java.
  */
 @TeleOp(name = "Red TeleOp")
@@ -71,7 +81,7 @@ public class RedTeleOp extends OpMode {
     Follower follower;
     FlywheelPIDF flywheelPID; // same controller as Turret Test; gains FLYWHEEL_P/I/D/F in RobotConfig
 
-    // Which alliance HIVE the distance readout uses. BlueTeleOp returns TurretAim.BLUE.
+    // Which alliance HIVE to aim at. BlueTeleOp returns TurretAim.BLUE.
     int alliance() { return TurretAim.RED; }
 
     /* ---------------- STATE ---------------- */
@@ -83,7 +93,13 @@ public class RedTeleOp extends OpMode {
     boolean dpadReady = true;
     boolean zeroReady = true;    // init_loop: gamepad 2 X was let go
     String startNote = "";       // where the start pose came from
-    String initNote = "";        // autoAimTest / odoAimTest: extra line shown between INIT and START
+    HiveTags tags;               // the camera, or null if it did not open
+    String cameraError = "";
+    final AutoAim autoAim = new AutoAim();
+    TurretAim.Result aim;        // the CELL the turret, the distance readout and the shot table use
+    boolean aimOn = false;
+    boolean aimToggleReady = true;
+    String initNote = "";        // odoAimTest: extra line shown between INIT and START
 
     /* ---------------- INIT ---------------- */
     @Override
@@ -121,6 +137,12 @@ public class RedTeleOp extends OpMode {
         follower.setPose(start);
         startNote = String.format("%s: x %.1f  y %.1f  heading %.0f deg", fromAuto ? "from auto" : resumed != null ? "TeleOp restarted" : "default start",
                 start.x(), start.y(), Math.toDegrees(start.heading()));
+
+        try {
+            tags = new HiveTags(hardwareMap);
+        } catch (RuntimeException e) { // unplugged or not in the config: a match must still be playable
+            cameraError = String.valueOf(e.getMessage());
+        }
     }
 
     /** Between INIT and START: nothing moves. Shows the turret angle, and gamepad 2 X zeroes it. */
@@ -132,8 +154,9 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Start pose", startNote);
         telemetry.addData("Turret", "%.0f deg from straight ahead (+ = right). WRONG? Face it straight ahead, then press gamepad 2 X.",
                 turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG);
+        if (tags == null) telemetry.addLine("NO CAMERA, auto-aim will use odometry only: " + cameraError);
         if (!initNote.isEmpty()) telemetry.addLine(initNote);
-        telemetry.addLine((alliance() == TurretAim.RED ? "Red" : "Blue") + " TeleOp initialized. GP2: A flywheel, D-pad speed, B intake, RT shoot, R-stick turret, bumpers backspin, Y shot table, X reverse, BACK stop.");
+        telemetry.addLine((alliance() == TurretAim.RED ? "Red" : "Blue") + " TeleOp initialized. GP2: A flywheel, D-pad speed, B intake, RT shoot, R-stick turret (press it: auto-aim), bumpers backspin, Y shot table, X reverse, BACK stop.");
         telemetry.update();
     }
 
@@ -163,12 +186,13 @@ public class RedTeleOp extends OpMode {
             follower.setPose(new Pose(p.x(), p.y(), Math.toRadians(TELEOP_START_HEADING_DEG)));
         }
         if (gamepad1.x) follower.setPose(new Pose(TELEOP_START_X, TELEOP_START_Y, Math.toRadians(TELEOP_START_HEADING_DEG)));
+        if (gamepad1.x || gamepad1.y || gamepad2.left_stick_button) autoAim.forgetTags(); // its correction belonged to the old pose
 
         Pose pose = follower.pose();
         saveTeleOpPose(pose); // every loop, so it is there after a crash too
-        TurretAim.Result aim = TurretAim.aim(pose.x(), pose.y(), pose.heading(), alliance());
+        aim = TurretAim.aim(pose.x(), pose.y(), pose.heading(), alliance());
 
-        /* -------- TURRET (gamepad2 right stick X; autoAimTest overrides this) -------- */
+        /* -------- TURRET (gamepad2 right stick; odoAimTest overrides this) -------- */
         updateTurret(pose);
 
         /* -------- BACKSPIN RAMP (gamepad2 bumpers: right = up, left = down, hold) -------- */
@@ -221,6 +245,7 @@ public class RedTeleOp extends OpMode {
         if (gamepad2.back) {
             flywheelOn = false;
             intakeOn = false;
+            aimOn = false;
         }
 
         /* -------- FLOWER RAMP (gamepad2 left trigger: hold = down, let go = up) -------- */
@@ -236,20 +261,46 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Feeding motor", feeding ? "ON" : "OFF");
         telemetry.addData("Ramp", ramp.status());
         // For checking odometry against a tape measure; the RPM does not use it.
-        telemetry.addData("Distance", "%.1f in (flywheel shaft to %s CELL)", aim.distanceIn, aim.targetFar ? "far" : "audience");
+        telemetry.addData("Distance", "%.1f in (flywheel shaft to %s CELL, %s)", aim.distanceIn, aim.targetFar ? "far" : "audience",
+                autoAim.openKnown ? "seen open" : "guessed from the field half");
         telemetry.addData("Robot pose", "x %.1f  y %.1f  heading %.0f deg", pose.x(), pose.y(), Math.toDegrees(pose.heading()));
         telemetry.update();
     }
 
-    /** Turret by hand: gamepad 2 right stick X. Adds its own telemetry line. */
+    /** Turret: by hand while gamepad 2 right stick X is pushed, otherwise auto-aim if it is on. Adds its own telemetry. */
     void updateTurret(Pose pose) {
-        double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
-        double stickX = gamepad2.right_stick_x;
-        double power = turretStickPower(stickX);
-        power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
+        if (!gamepad2.right_stick_button) aimToggleReady = true;
+        if (gamepad2.right_stick_button && aimToggleReady) {
+            aimOn = !aimOn;
+            aimToggleReady = false;
+        }
+
+        int ticks = turretMotor.getCurrentPosition();
+        double turretDeg = ticks / TURRET_TICKS_PER_DEG; // + = RIGHT. AutoAim and TurretAim use + = LEFT
+        HiveTags.Cell seen = null;
+        if (tags != null) {
+            List<AprilTagDetection> detections = tags.detections();
+            // Without a working encoder the tags cannot tell where the CELL is.
+            if (tags.isNewFrame() && !guard.encoderDead) seen = tags.bestCell(AutoAim.cellNames(alliance()), detections);
+        }
+        autoAim.update(pose.x(), pose.y(), pose.heading(), alliance(), -turretDeg, System.nanoTime(), seen);
+        aim = autoAim.cell;
+
+        double offDeg = autoAim.targetDeg + turretDeg; // how far the turret still has to turn, + = left
+        double power = turretStickPower(gamepad2.right_stick_x);
+        String mode = "by hand";
+        if (power == 0 && aimOn) {
+            power = HiveTags.aimPower(offDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG);
+            mode = aim.outOfRange ? "CELL OUT OF REACH, turn the robot" : Math.abs(offDeg) <= HiveTags.AIM_TOLERANCE_DEG ? "ON TARGET" : "aiming";
+        }
+        power = guard.limit(power, turretDeg, ticks, getRuntime()); // stops at a limit or if the encoder is not counting
         turretMotor.setPower(power);
-        telemetry.addData("Turret", "%.0f deg from start (limits %.0f left, %.0f right), %s", turretDeg, TURRET_MAX_LEFT_DEG, TURRET_MAX_RIGHT_DEG,
-                guard.encoderDead ? TurretGuard.DEAD_MESSAGE : power == 0 ? "stopped" : power > 0 ? "turning right" : "turning left");
+
+        telemetry.addData("Auto-aim", "%s (gamepad 2: press the right stick)", aimOn ? "ON" : "OFF");
+        telemetry.addData("Turret", "%s, now %.0f deg, CELL at %.0f deg (+ = right, limits %.0f left, %.0f right)",
+                guard.encoderDead ? TurretGuard.DEAD_MESSAGE : mode, turretDeg, -aim.wantedDeg, TURRET_MAX_LEFT_DEG, TURRET_MAX_RIGHT_DEG);
+        telemetry.addData("Camera", tags == null ? "NOT FOUND, odometry only: " + cameraError
+                : !tags.cameraProblem().isEmpty() ? tags.cameraProblem() : (autoAim.tagsInView ? "" : "our CELL is not in view, last: ") + autoAim.tagNote);
     }
 
     /* ---------------- INTAKE HELPERS ---------------- */
@@ -272,5 +323,6 @@ public class RedTeleOp extends OpMode {
         if (turretMotor != null) turretMotor.setPower(0);
         if (flywheel != null) flywheel.setPower(0);
         if (follower != null) { follower.stop(); follower.update(); } // zeroes the drive motors
+        if (tags != null) tags.close();
     }
 }

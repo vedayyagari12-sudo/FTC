@@ -75,7 +75,6 @@ public class OdoAimTest extends RedTeleOp {
     /* ---------------- APRILTAG DRIFT OFFSET ---------------- */
     static final double TAG_BLEND = 0.3;           // 0..1 per new tag reading: how fast the offset follows the tags
     static final double MAX_TAG_OFFSET_DEG = 30.0; // bigger = probably the wrong CELL, ignored
-    HiveTags tags;
     double tagOffsetDeg = 0;   // + = right; tag direction minus odometry direction, kept when the tags leave view
     boolean tagOffsetSet = false;
     String tagNote = "no camera frame yet";
@@ -86,13 +85,11 @@ public class OdoAimTest extends RedTeleOp {
     boolean openKnown = false;  // false = no tags seen yet, openCell is a guess
     boolean hiveToggleReady = true;
 
-    boolean aimOn = TICKS_MEASURED && CELLS_MEASURED; // starts OFF until the CELL positions are real
-    boolean aimToggleReady = true;
-
     @Override
     public void init() {
         super.init();
-        tags = new HiveTags(hardwareMap); // opens the "Webcam"; nothing moves
+        if (tags == null) throw new IllegalStateException("odoAimTest needs the Webcam: " + cameraError); // Red TeleOp opened it
+        aimOn = TICKS_MEASURED && CELLS_MEASURED; // starts OFF until the CELL positions are real
         initNote = "odoAimTest: hive " + HIVE_NAMES[hive] + " (gamepad 2 left stick button switches)."
                 + (TICKS_MEASURED ? "" : " TICKS_PER_DEG not measured yet: aim is OFF.")
                 + (CELLS_MEASURED ? "" : " CELL positions not measured yet.");
@@ -205,12 +202,6 @@ public class OdoAimTest extends RedTeleOp {
                 aimX, aimY, CELLS_MEASURED ? "" : " NOT measured", distanceIn, wantedRight);
         tags.addTelemetry(telemetry, detections, hiveCells);
         telemetry.addData("Tag tilt (yaw pitch roll)", tagTilts(detections));
-    }
-
-    @Override
-    public void stop() {
-        super.stop();
-        if (tags != null) tags.close();
     }
 
     /** "38: -2 14 1  39: ..." yaw, pitch and roll in degrees of every HIVE tag in view, for the tip check. */

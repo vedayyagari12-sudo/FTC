@@ -43,6 +43,7 @@ public class TurretAim {
     public static class Result {
         public boolean targetFar;    // false = audience CELL, true = far CELL
         public double targetX, targetY;
+        public double wantedDeg;     // turret angle that points at the CELL, counter-clockwise positive, even past a limit
         public double turretDeg;     // turret angle from straight ahead, counter-clockwise positive, clamped to the limit
         public boolean outOfRange;   // the target is past a turret limit, so turretDeg was clamped
         public double servoPos;      // value for turretServo.setPosition()
@@ -57,18 +58,23 @@ public class TurretAim {
 
     /** Same, but the caller picks the CELL (RedTeleOp picks it from AprilTags or the D-pad). */
     public static Result aim(double x, double y, double headingRad, int alliance, boolean targetFar) {
+        return aim(x, y, headingRad, alliance, targetFar, 0, 0);
+    }
+
+    /** Same, with the CELL moved by this many inches (AutoAim corrects odometry drift with it). */
+    public static Result aim(double x, double y, double headingRad, int alliance, boolean targetFar, double shiftX, double shiftY) {
         Result r = new Result();
         double px = x + PIVOT_FORWARD_IN * Math.cos(headingRad) - PIVOT_LEFT_IN * Math.sin(headingRad);
         double py = y + PIVOT_FORWARD_IN * Math.sin(headingRad) + PIVOT_LEFT_IN * Math.cos(headingRad);
 
         r.targetFar = targetFar;
-        r.targetX = 72 + alliance * HIVE_SEP;
-        r.targetY = 72 + (r.targetFar ? CELL_OFF : -CELL_OFF);
+        r.targetX = 72 + alliance * HIVE_SEP + shiftX;
+        r.targetY = 72 + (r.targetFar ? CELL_OFF : -CELL_OFF) + shiftY;
 
         double fieldDeg = Math.toDegrees(Math.atan2(r.targetY - py, r.targetX - px));
-        double raw = wrap180(fieldDeg - Math.toDegrees(headingRad));
-        r.turretDeg = Math.max(-TURRET_MAX_RIGHT_DEG, Math.min(TURRET_MAX_LEFT_DEG, raw));
-        r.outOfRange = r.turretDeg != raw;
+        r.wantedDeg = wrap180(fieldDeg - Math.toDegrees(headingRad));
+        r.turretDeg = Math.max(-TURRET_MAX_RIGHT_DEG, Math.min(TURRET_MAX_LEFT_DEG, r.wantedDeg));
+        r.outOfRange = r.turretDeg != r.wantedDeg;
         r.servoPos = TURRET_CENTER + TURRET_SIGN * r.turretDeg / TURRET_RANGE_DEG;
         // The shooter points at the CELL, so the shaft sits on the pivot-to-CELL line, SHAFT_AHEAD_IN closer.
         r.distanceIn = Math.hypot(r.targetX - px, r.targetY - py) - SHAFT_AHEAD_IN;

@@ -17,8 +17,8 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 |---|---|
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All robot code, in the folders below |
 | `.../config/` | `RobotConfig`: start poses, hardware names, powers and flywheel numbers |
-| `.../subsystems/` | Shared mechanism code: `TurretAim`, `TurretGuard`, `TurretMotor`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags`, `AngleHistory` |
-| `.../teleop/` | Red, Blue and Intake TeleOp, `AutoAimTest`, `OdoAimTest` |
+| `.../subsystems/` | Shared mechanism code: `AutoAim`, `TurretAim`, `TurretGuard`, `TurretMotor`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags`, `AngleHistory` |
+| `.../teleop/` | Red, Blue and Intake TeleOp, `OdoAimTest` |
 | `.../auto/` | The 4 full autos |
 | `.../auto/park/` | The 4 park autos and Red/Blue Auto Dead |
 | `.../auto/expir/` | `ExpirAuto` and the 4 experimental "(expir)" autos |
@@ -33,7 +33,7 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 
 | Name | File | What it does |
 |---|---|---|
-| Red TeleOp / Blue TeleOp | `RedTeleOp.java`, `BlueTeleOp.java` | Match TeleOp: drive, intake, flywheel (PIDF), turret, flower ramp, backspin ramp |
+| Red TeleOp / Blue TeleOp | `RedTeleOp.java`, `BlueTeleOp.java` | Match TeleOp: drive, intake, flywheel (PIDF), turret, flower ramp, backspin ramp. Auto-aim (gamepad 2 right stick button, starts off) keeps the turret on the open CELL from odometry and the AprilTags |
 | IntakeTeleOp | `IntakeTeleOp.java` | Simple drive, intake, flower ramp and turret |
 | Close/Far Red/Blue Alliance 1 | `Close*Alliance1.java`, `Far*Alliance1.java` | Full autos at 75% flywheel (1875 motor RPM): shoot, reach into the flower to intake, (far: shoot again), park, then 3 in back and 3 in left |
 | Close/Far Red/Blue Dead Auto | `*AlliancePark.java` | Park-only autos |
@@ -44,5 +44,4 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 | Flywheel Tuner Data | `FlywheelTunerData.java` | Measures the flywheel, scores PID runs and lets you change P, I and F live |
 | Ramp Test | `RampTest.java` | Finds the flower ramp's floor and top and saves them on the hub |
 | AprilTag Testing Red / Blue | `AprilTagTestingRed.java`, `AprilTagTestingBlue.java` | Reads the HIVE AprilTags with `Webcam` (`HiveTags.java`) and centers the turret on the middle of the open CELL's tags |
-| autoAimTest | `AutoAimTest.java` | Blue TeleOp (same controls) with the turret aiming itself at the open blue CELL at all times (odometry + AprilTags, see `HiveTags.java`) |
-| odoAimTest | `OdoAimTest.java` | Red TeleOp with the turret aiming at the chosen HIVE from odometry + AprilTags. Unfinished: the aim stays off until `TICKS_PER_DEG` is measured |
+| odoAimTest | `OdoAimTest.java` | Red TeleOp with the turret aiming at the practice hive from odometry + AprilTags. Unfinished: the aim starts off until the CELL positions are measured (`CELLS_MEASURED`) |

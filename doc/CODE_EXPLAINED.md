@@ -22,8 +22,8 @@ What every part of the robot code does and how it fits together. Matches `main` 
 |---|---|
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All team robot code, in the folders below. |
 | `.../config/` | `RobotConfig.java`, the shared settings. |
-| `.../subsystems/` | Shared helpers: `TurretAim`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags`. |
-| `.../teleop/` | `RedTeleOp`, `BlueTeleOp`, `AutoAimTest`, `OdoAimTest`, `IntakeTeleOp`. |
+| `.../subsystems/` | Shared helpers: `AutoAim`, `TurretAim`, `TurretGuard`, `TurretMotor`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags`, `AngleHistory`. |
+| `.../teleop/` | `RedTeleOp`, `BlueTeleOp`, `OdoAimTest`, `IntakeTeleOp`. |
 | `.../auto/` | The 4 full autos. Park autos and Red/Blue Auto Dead are in `auto/park/`; `ExpirAuto` and the "(expir)" autos are in `auto/expir/`. |
 | `.../testing/` | Turret Test, Ramp Test, Flywheel Tuner Data (with `FlywheelStats`), AprilTag Testing. |
 | `.../pedro/` | Pedro Pathing setup (`Constants.java`) and the official AutoTune procedures. |
@@ -134,16 +134,16 @@ The match TeleOp. Driving goes through Pedro (`follower.manual`), so odometry ke
 | GP2 X (hold) | Reverse intake and feeder (unjam) |
 | GP2 left trigger (hold) | Flower ramp down; let go = up |
 | GP2 RB / LB (hold) | Backspin ramp up / down |
-| GP2 right stick X | Turret, faster the further you push (up to 0.45 power). Stops 80 degrees left and right of the turret zero (set in auto) |
-| GP2 BACK | Flywheel and intake off |
+| GP2 right stick X | Turret, faster the further you push (up to 0.45 power). Stops 80 degrees left and right of the turret zero (set in auto). Wins over auto-aim while it is pushed |
+| GP2 right stick button | Auto-aim on/off (starts off): the turret keeps pointing at the open CELL |
+| GP2 left stick button | Forget what the camera saw, back to odometry only |
+| GP2 BACK | Flywheel, intake and auto-aim off |
+
+**Auto-aim** (`AutoAim.java`) only turns the turret; the flywheel speed is still set by hand. Odometry gives the direction to the CELL at all times. When the camera sees the CELL's AprilTags, it corrects where the CELL is, and that correction stays when the tags leave view. The open CELL is the last one the camera saw, or the one on the robot's half of the field until then. The distance readout and GP2 Y use the same CELL. Resetting the pose (GP1 X or Y) clears the correction. Without a camera the TeleOp still runs and aims from odometry only.
 
 ### `BlueTeleOp.java` ("Blue TeleOp")
 
-Extends `RedTeleOp` and only overrides `alliance()`, so the distance readout and the Y button use the blue HIVE.
-
-### `AutoAimTest.java` ("autoAimTest")
-
-Extends `BlueTeleOp` with the same controls, but `updateTurret()` aims the turret by itself at the open blue CELL, using odometry and a correction from the HIVE AprilTags (`HiveTags.java`).
+Extends `RedTeleOp` and only overrides `alliance()`, so auto-aim, the distance readout and the Y button use the blue HIVE.
 
 ### `OdoAimTest.java` ("odoAimTest")
 
@@ -167,6 +167,7 @@ An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the in
 - **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains are in `RobotConfig.java`, set 2026-12-28 for the geared shooter (not checked yet). The old shooter's (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
 - **`FlowerRamp.java`**: two servos (`rampServo`, and `rampServo2` reversed) get the same position. Nothing moves at INIT; the first `update()` after START sends the ramp up. `lower()` / `raise()` set the target and `update()` moves toward it at `SPEED`.
 - **`TurretAim.java`**: from the robot pose, the CELL on the robot's half of the field (`y >= 72` = far CELL), the turret angle (limited to 80 degrees left and right) and the flat distance used by the shot table. No hardware.
+- **`AutoAim.java`**: the turret angle for Red/Blue TeleOp, from `TurretAim` plus the AprilTag correction (`TAG_BLEND`, `MAX_TAG_ERROR_DEG`). When the CELL is out of reach it waits at one limit. No hardware; run its `main()` on a computer to check it.
 - **`HiveTags.java`**: opens `Webcam`, knows the 16 HIVE AprilTag IDs (30 to 45), finds the middle of a CELL's tag row and turns it into turret power. `isNewFrame()` says if a reading is new. Aiming speed is `AIM_*`; `CAMERA_RIGHT_IN` corrects for the camera sitting 4 cm right of the flywheel.
 - **`AngleHistory.java`**: where the turret pointed when a camera frame was taken, so the tag aim does not overshoot.
 - **`FlywheelStats.java`**: scores Flywheel Tuner Data's test 3.
@@ -191,6 +192,6 @@ These must match the Driver Hub configuration exactly, or INIT crashes. Hub and 
 
 1. **Shot speed.** Autos and TeleOp start at 1875 motor RPM, 75% of what the geared shooter can reach. That speed, the gains and the one `SHOT_TABLE` row (TeleOp Y button) still need test shots.
 2. **Turret geometry.** `PIVOT_FORWARD_IN`, `PIVOT_LEFT_IN` and `SHOOTER_Z_IN` in `TurretAim` are estimates. Measure them. (`TURRET_TICKS_PER_DEG` was checked 2026-12-28.)
-3. **CELL positions.** Worked out from the manual's drawings; measure on a real field.
+3. **CELL positions.** Worked out from the manual's drawings; measure on a real field. Auto-aim depends on them and on `PIVOT_FORWARD_IN` whenever the tags are out of view.
 4. **"(expir)" autos.** Not yet run on the robot. The 2 Tip autos finish with little time to spare.
 5. **Older Close autos' end moves.** They end near a corner, so the last 3 in back and 3 in left push into walls (the 1 s limit stops them).

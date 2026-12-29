@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * HiveTags - the "Webcam" camera and the BioBuzz HIVE AprilTags. Used by AprilTag Testing Red/Blue and autoAimTest.
+ * HiveTags - the "Webcam" camera and the BioBuzz HIVE AprilTags. Used by Red/Blue TeleOp, odoAimTest and AprilTag Testing.
  *
  * Each HIVE CELL has a row of 4 AprilTags (36h11, 3.25 in) on its underside, facing the floor (Competition Manual 9.9):
  *   RED SCORING = 30-33, RED AUDIENCE = 34-37, BLUE AUDIENCE = 38-41, BLUE SCORING = 42-45.

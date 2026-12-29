@@ -50,7 +50,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest`, AprilTag Testing and every auto (power control; the autos zero the encoder at INIT, see `TurretMotor.java`, limits `TURRET_MAX_LEFT_DEG` / `TURRET_MAX_RIGHT_DEG` in `RobotConfig.java`) |
 | `turretServo` | `RedTeleOp`, `BlueTeleOp` (backspin ramp, `BACKSPIN_*` in `RobotConfig.java`) |
 | `rampServo`, `rampServo2` | `FlowerRamp.java` (rampServo2 is reversed so the two turn opposite ways; the TeleOps and autos use it) |
-| `Webcam` | `HiveTags.java` (AprilTag Testing Red/Blue, `AutoAimTest`, `OdoAimTest`) |
+| `Webcam` | `HiveTags.java` (`RedTeleOp`, `BlueTeleOp`, `OdoAimTest`, AprilTag Testing Red/Blue). Red and Blue TeleOp still run without it |
 
 Every OpMode in `TeamCode` asks only for names in this config, and reads them from `RobotConfig.java` (the drive motors and `pinpoint` are also named in `pedro/Constants.java`).
 
