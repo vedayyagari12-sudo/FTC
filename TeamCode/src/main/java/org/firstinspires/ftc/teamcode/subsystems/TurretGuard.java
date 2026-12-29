@@ -16,9 +16,12 @@ public class TurretGuard {
     // If the turret gets CHECK_POWER but the ticks barely change for this long (less time at more power), the encoder is not counting
     // (2026-12-16: ticks stayed 0 at 90 deg left and right). Power is cut so the turret cannot pull the wires.
     static final double NO_COUNT_SECONDS = 0.5;
-    static final double CHECK_POWER = RobotConfig.TURRET_MOTOR_POWER; // enough to turn the turret for sure
+    static final double CHECK_POWER = 0.2;   // enough to turn the turret for sure
     static final double STUCK_SECONDS = 0.2; // less power than that and no movement for this long: raise it to CHECK_POWER
-    static final double SLOW_ZONE_DEG = 30;  // this close to a limit, turn toward it at CHECK_POWER at most, so it does not coast past
+    // Turning toward a limit: CHECK_POWER at most in the last SLOW_ZONE_DEG, so it does not coast past. Before that the top power
+    // comes down gradually. (A flat 30 deg zone made every left turn slow: the left limit is only 31.9 deg from the middle.)
+    static final double SLOW_ZONE_DEG = 12;
+    static final double SLOW_DOWN_PER_DEG = 0.0125;
     // "Not counting" = less than MIN_COUNT_TICKS of change. A half-working encoder flickers between 0 and 1.
     static final int MIN_COUNT_TICKS = 5;
     public static final String DEAD_MESSAGE = "STOPPED: turret jammed or encoder not counting (check the encoder cable on the turretmotor port), then restart the OpMode";
@@ -36,7 +39,8 @@ public class TurretGuard {
         atLimit = (power > 0 && turretDeg >= MAX_RIGHT_DEG) || (power < 0 && turretDeg <= -MAX_LEFT_DEG);
         if (atLimit) power = 0;
         double toLimit = power > 0 ? MAX_RIGHT_DEG - turretDeg : turretDeg + MAX_LEFT_DEG;
-        if (toLimit < SLOW_ZONE_DEG && Math.abs(power) > CHECK_POWER) power = Math.signum(power) * CHECK_POWER;
+        double top = CHECK_POWER + SLOW_DOWN_PER_DEG * Math.max(0, toLimit - SLOW_ZONE_DEG);
+        if (Math.abs(power) > top) power = Math.signum(power) * top;
         if (power == 0) {
             poweredSince = -1;
             pushing = false;
@@ -79,6 +83,9 @@ public class TurretGuard {
         check(g.limit(0.45, 0, 0, 0) == 0.45 && g.limit(0.45, 0, 0, 0.1) == 0.45 && g.limit(0.45, 0, 0, 0.25) == 0 && g.encoderDead, "dead encoder stops sooner at more power");
         g = new TurretGuard();
         check(g.limit(0.45, MAX_RIGHT_DEG - 10, 0, 0) == CHECK_POWER && g.limit(-0.45, MAX_RIGHT_DEG - 10, 90, 0.1) == -0.45, "slow toward a limit, fast away from it");
+        g = new TurretGuard();
+        double mid = -g.limit(-0.45, 0, 0, 0), near = -g.limit(-0.45, -15, -90, 0.1);
+        check(mid > 0.4 && near > CHECK_POWER && near < mid, "left from the middle: fast, then slower");
         System.out.println("TurretGuard self-check passed");
     }
     private static void check(boolean ok, String name) { if (!ok) throw new AssertionError("TurretGuard self-check failed: " + name); }

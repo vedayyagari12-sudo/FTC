@@ -85,7 +85,7 @@ public class AutoAimTest extends BlueTeleOp {
         double power;
         String mode;
         if (Math.abs(gamepad2.right_stick_x) > TURRET_STICK_DEADZONE) {
-            power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
+            power = turretStickPower(gamepad2.right_stick_x);
             mode = "by hand";
         } else {
             power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG); // positive power turns RIGHT

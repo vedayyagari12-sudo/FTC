@@ -185,7 +185,7 @@ public class OdoAimTest extends RedTeleOp {
             power = HiveTags.aimPower(turretDeg - target, turretMotor.getVelocity() / TICKS_PER_DEG); // aimPower takes + = left; positive power turns RIGHT
             mode = !reachable ? "AIM ON, OUT OF REACH: turn the robot" : power == 0 ? "AIM ON, on target" : "AIM ON, aiming";
         } else if (Math.abs(gamepad2.right_stick_x) > TURRET_STICK_DEADZONE) {
-            power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
+            power = turretStickPower(gamepad2.right_stick_x);
             mode = "AIM OFF, by hand";
         } else {
             power = 0;

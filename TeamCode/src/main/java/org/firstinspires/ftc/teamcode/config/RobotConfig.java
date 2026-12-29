@@ -76,8 +76,17 @@ public class RobotConfig {
     /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
     // The turret faces the start (straight ahead) at the beginning of every match: the autos zero the encoder at INIT, and
     // Red / Blue TeleOp keep that zero (see TurretMotor.java).
-    public static final double TURRET_MOTOR_POWER    = 0.2;    // turret speed while the stick is pushed
-    public static final double TURRET_STICK_DEADZONE = 0.5;    // stick must pass this (0 to 1) before the turret moves
+    // By hand the turret goes faster the further the stick is pushed: from TURRET_STICK_MIN_POWER to TURRET_STICK_MAX_POWER.
+    public static final double TURRET_STICK_MIN_POWER = 0.10;
+    public static final double TURRET_STICK_MAX_POWER = 0.45;  // stick all the way over (was a fixed 0.2)
+    public static final double TURRET_STICK_DEADZONE  = 0.15;  // stick must pass this (0 to 1) before the turret moves
+
+    /** Turret power for gamepad 2 right stick X: 0 in the deadzone, gentle near the middle, fast at the end. + = right. */
+    public static double turretStickPower(double stick) {
+        double push = (Math.abs(stick) - TURRET_STICK_DEADZONE) / (1 - TURRET_STICK_DEADZONE);
+        if (push <= 0) return 0;
+        return Math.signum(stick) * (TURRET_STICK_MIN_POWER + (TURRET_STICK_MAX_POWER - TURRET_STICK_MIN_POWER) * push * push);
+    }
     // Hard stops (turret build guide): 41.9 deg left, 252.9 right. 10 deg of margin on the left for coasting: TODO measure the coast.
     // The right limit is kept short for the wires: TODO measure how far they let it turn. The turret stops at these limits.
     public static final double TURRET_MAX_LEFT_DEG   = 31.9;

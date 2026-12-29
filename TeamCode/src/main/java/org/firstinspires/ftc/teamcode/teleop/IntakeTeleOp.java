@@ -104,7 +104,7 @@ public class IntakeTeleOp extends OpMode {
         /* -------- TURRET (gamepad2 right stick X) -------- */
         double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
         double stickX = gamepad2.right_stick_x;
-        double power = Math.abs(stickX) < TURRET_STICK_DEADZONE ? 0 : Math.signum(stickX) * TURRET_MOTOR_POWER;
+        double power = turretStickPower(stickX);
         power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
         turretMotor.setPower(power);
 

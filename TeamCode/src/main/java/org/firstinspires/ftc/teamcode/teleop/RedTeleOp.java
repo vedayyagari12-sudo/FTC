@@ -38,7 +38,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 LEFT TRIGGER  : hold = lower the flower ramp to the floor, let go = raise it (see FlowerRamp.java)
  *   Gamepad 2 RIGHT BUMPER  : hold = move the shooting backspin ramp UP (turretServo, slowly)
  *   Gamepad 2 LEFT BUMPER   : hold = move the shooting backspin ramp DOWN
- *   Gamepad 2 right stick X : turret spins at TURRET_MOTOR_POWER (deadzone TURRET_STICK_DEADZONE). Stops at
+ *   Gamepad 2 right stick X : turn the turret, faster the further the stick is pushed (TURRET_STICK_*). Stops at
  *                             TURRET_MAX_LEFT_DEG / TURRET_MAX_RIGHT_DEG from the start (RobotConfig).
  *   Gamepad 2 BACK          : stop everything: flywheel and intake
  *   BETWEEN INIT AND START, gamepad 2 X : make the way the turret faces now "straight ahead" (only if the angle shown is wrong)
@@ -245,7 +245,7 @@ public class RedTeleOp extends OpMode {
     void updateTurret(Pose pose) {
         double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
         double stickX = gamepad2.right_stick_x;
-        double power = Math.abs(stickX) < TURRET_STICK_DEADZONE ? 0 : Math.signum(stickX) * TURRET_MOTOR_POWER;
+        double power = turretStickPower(stickX);
         power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
         turretMotor.setPower(power);
         telemetry.addData("Turret", "%.0f deg from start (limits %.0f left, %.0f right), %s", turretDeg, TURRET_MAX_LEFT_DEG, TURRET_MAX_RIGHT_DEG,
