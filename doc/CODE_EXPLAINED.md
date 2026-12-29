@@ -89,13 +89,15 @@ Path points and per-path waits stay in each auto.
 
 All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (75% of 2500 = 1875 motor RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
 
+The four full autos shoot for `AUTO_SHOOT_MS` (4.5 s, feeder and intake together), and every drive has a time limit (`AUTO_DRIVE_*`), so a blocked robot moves on.
+
 ### 6.1 Full autos (`Close/Far` + `Red/Blue` + `Alliance1`)
 
 Hand-written state machines in `loop()`.
 
-**Close** (start (83, 136) facing 270 for blue): rev the flywheel (at least 0.8 s, at most 3 s) -> Path 1 to (83, 110) -> feed 2 s -> Path 2 to the flower (133, 68.2), turning to face the blue wall -> 2 in left, wait for the ramp, reach in, intake, back out -> Path 3 to (134, 10) -> back up 3 in -> 3 in left. Near the corner both end moves push into walls; the 1 s limit stops them.
+**Close** (start (83, 136) facing 270 for blue): rev the flywheel (at least 0.8 s, at most 3 s) -> Path 1 to (83, 110) -> shoot 4.5 s -> Path 2 to the flower (133, 68.2), turning to face the blue wall -> 2 in left, wait for the ramp, reach in, intake, back out -> Path 3 to (134, 10) -> back up 3 in -> 3 in left. Near the corner both end moves push into walls; the 1 s limit stops them.
 
-**Far** (start (80, 9) facing 90 for blue): wait 5 s for the partner -> rev -> Path 1 to (87, 31) -> shoot 2 s -> Path 2 to the flower (94.3, 10.2) -> reach in, intake, back out -> Path 3 back to (87, 31) -> shoot 2 s -> Path 4 to (134, 18.9) -> 3 in back, 3 in left.
+**Far** (start (80, 9) facing 90 for blue): wait 5 s for the partner -> rev -> Path 1 to (87, 31) -> shoot 4.5 s -> Path 2 to the flower (94.3, 10.2) -> reach in, intake, back out -> Path 3 back to (87, 31) -> shoot 4.5 s -> Path 4 to (134, 18.9) -> 3 in back, 3 in left. Path 4 starts by 26 s (`PARK_BY_S`), even if the second shot is not finished.
 
 ### 6.2 Park-only autos
 

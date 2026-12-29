@@ -127,6 +127,17 @@ public class RobotConfig {
     // Flywheel speed for every auto shot: the same as this percent in Red/Blue TeleOp (75% x 2500 = 1875 RPM). It already takes about 90% power, so going higher leaves little to recover with after a ball.
     // 2026-12-13: replaces the SHOT_TABLE lookup in the autos (the table's one row, 2700, was from the old wheel).
     public static final double AUTO_FLYWHEEL_PERCENT = 75;
+    // Feeder + intake run this long per shot in the four full autos. Log flywheel_20261213_085636: 3 balls reached the wheel
+    // 1.25, 3.25 and 4.04 s after feeding started, so the old 2 s shot only the first. That was the old shooter: time it again.
+    public static final double AUTO_SHOOT_MS = 4500;
+    // A drive in the four full autos gives up after AUTO_DRIVE_BASE_MS + its length at this average speed, so a blocked robot moves on.
+    public static final double AUTO_DRIVE_BASE_MS  = 1500;
+    public static final double AUTO_DRIVE_IN_PER_S = 20;
+
+    /** Time limit in ms for an auto drive of this many inches. */
+    public static double autoDriveLimitMs(double inches) {
+        return AUTO_DRIVE_BASE_MS + 1000 * inches / AUTO_DRIVE_IN_PER_S;
+    }
     // FlywheelPIDF gains (Red/Blue TeleOp, Turret Test and the four autos). F = power per target RPM, about 1 / max RPM.
     // Measured 2026-12-12 on the 72 mm compliant wheel (1:1 belt, counter wheel): K 4672 RPM at full power (at
     // FLYWHEEL_NOMINAL_VOLTS), tau 0.26 s, encoder noise +-42 RPM, loop 7 ms, ball dip 167 RPM at 2010 RPM.
