@@ -44,7 +44,8 @@ public class HiveTags {
     static final double CAMERA_RIGHT_IN = 4 / 2.54;
     // 1 = search the full-resolution image: finds small, far or tilted tags, but gives fewer frames per second.
     // Raise to 2 if the "Camera" telemetry fps is too low; lower numbers find more of the 4 tags.
-    static final float DECIMATION = 1;
+    // Log aim_20261228_183158 at 1: only 4.4 frames per second, each 0.22 s old, which made the aim slow. Tags 30 to 62 in away.
+    static final float DECIMATION = 2;
 
     /* ---------------- HIVE TAGS (SDK 12.0 BioBuzz cluster layout) ---------------- */
     static final double TAG_SIZE_IN = 3.25;
@@ -54,10 +55,10 @@ public class HiveTags {
 
     /* ---------------- TURRET CENTERING (tune on the robot) ---------------- */
     static final double AIM_TOLERANCE_DEG = 1.5;  // "centered" when the target is within this many degrees
-    static final double AIM_KP            = 0.015; // turret power per degree off center (was 0.008)
-    static final double AIM_KD            = 0.0006; // power taken off per deg/s of turret speed: raise it if the turret swings past the target
-    static final double AIM_MIN_POWER     = 0.10; // smallest power that still turns the turret; raise it if the turret stops short
-    static final double AIM_MAX_POWER     = 0.45; // top aiming speed (was 0.20). TurretGuard still slows it near the limits
+    static final double AIM_KP            = 0.03;  // turret power per degree off center
+    static final double AIM_KD            = 0.002; // power taken off per deg/s of turret speed: raise it if the turret swings past the target
+    static final double AIM_MIN_POWER     = 0.13; // (0.10 only turned it about 10 deg/s) smallest power that still turns the turret; raise it if the turret stops short
+    static final double AIM_MAX_POWER     = 0.60; // top aiming speed. TurretGuard still slows it near the limits
     static final double AIM_STOPPED_DEG_S = 15;   // AIM_MIN_POWER is only for getting going: not used above this speed
 
     final VisionPortal portal;
