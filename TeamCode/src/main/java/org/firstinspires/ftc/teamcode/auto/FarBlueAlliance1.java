@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -117,6 +118,8 @@ public class FarBlueAlliance1 extends OpMode {
         feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         feedingMotor.setPower(0);
+
+        TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
 
         follower.setPose(start);
 

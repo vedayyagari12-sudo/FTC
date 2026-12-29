@@ -28,7 +28,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 
 | Name | Type |
 |---|---|
-| `Webcam` | goBILDA global shutter webcam (1280x800). Only `HiveTags.java` opens it (AprilTag Testing Red/Blue and autoAimTest), to read the HIVE AprilTags; the robot still localizes with the Pinpoint odometry. |
+| `Webcam` | Arducam OV9782 global shutter webcam (1280x800 sensor, used at 640x480). Only `HiveTags.java` opens it, to read the HIVE AprilTags; the robot still localizes with the Pinpoint odometry. |
 
 ## Changes from the November config
 
@@ -47,7 +47,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | `flywheel` | the four full autos, `Turrettest`, `RedTeleOp`, `BlueTeleOp`, `FlywheelTunerData` |
 | `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp`, `FlywheelTunerData` |
 | `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
-| `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest` (power control; encoder zeroed at INIT, limits `TURRET_MAX_LEFT_DEG` / `TURRET_MAX_RIGHT_DEG` in `RobotConfig.java`) |
+| `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest`, AprilTag Testing and every auto (power control; the autos zero the encoder at INIT, see `TurretMotor.java`, limits `TURRET_MAX_LEFT_DEG` / `TURRET_MAX_RIGHT_DEG` in `RobotConfig.java`) |
 | `turretServo` | `RedTeleOp`, `BlueTeleOp` (backspin ramp, `BACKSPIN_*` in `RobotConfig.java`) |
 | `rampServo`, `rampServo2` | `FlowerRamp.java` (rampServo2 is reversed so the two turn opposite ways; the TeleOps and autos use it) |
 | `Webcam` | `HiveTags.java` (AprilTag Testing Red/Blue, `AutoAimTest`, `OdoAimTest`) |

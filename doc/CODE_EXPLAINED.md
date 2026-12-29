@@ -44,7 +44,9 @@ Every OpMode extends `OpMode` and has four methods:
 - `loop()` runs about every 10 ms until STOP. It calls `follower.update()`, the flywheel PIDF and `ramp.update()` every pass, then decides what to do. It never waits or sleeps.
 - `stop()` turns everything off. Autos also call `saveAutoEndPose(follower.pose())`.
 
-**Auto to TeleOp pose.** The auto's end pose goes into `RobotConfig.autoEndPose`. When `USE_AUTO_END_POSE` is true, Red/Blue TeleOp starts from it and then clears it. Without an auto first, TeleOp starts at `TELEOP_START_*` (72, 12, facing 90). Telemetry says "from auto" or "default start".
+**Auto to TeleOp pose.** The auto's end pose goes into `RobotConfig.autoEndPose`. When `USE_AUTO_END_POSE` is true, Red/Blue TeleOp starts from it and clears it at START. If TeleOp is restarted within `TELEOP_RESUME_SECONDS` (60), it carries on from where it was. Otherwise it starts at `TELEOP_START_*` (72, 12, facing 90). Telemetry says "from auto", "TeleOp restarted" or "default start".
+
+**Turret zero.** Every auto zeroes the turret encoder at INIT, so the turret must face straight ahead then. Red/Blue TeleOp keep that zero (`TurretMotor.java`), so restarting TeleOp does not move the turret limits. Check the angle shown after INIT: if it is wrong, face the turret straight ahead and press gamepad 2 X before START. Every other OpMode keeps the zero too.
 
 OpModes appear on the Driver Station because the SDK finds every `@TeleOp` / `@Autonomous` class at startup and lists it by `name`.
 
@@ -63,9 +65,9 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 
 | File | What is in it |
 |---|---|
-| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_LEFT_DEG` 31.9, `TURRET_MAX_RIGHT_DEG` 150, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
+| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_STICK_MIN_POWER` 0.10, `TURRET_STICK_MAX_POWER` 0.45, `TURRET_STICK_DEADZONE` 0.15, `TURRET_MAX_LEFT_DEG` 80, `TURRET_MAX_RIGHT_DEG` 80, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
 | `FlowerRamp.java` | Ramp `SPEED` and servo ranges. The floor and top are in `RobotConfig.java`: `FLOWER_RAMP_DOWN_POS`, `FLOWER_RAMP_UP_POS` (`EXPIR_RAMP_*` for the expir autos). Spots saved by Ramp Test on the hub override the first two. |
-| `TurretGuard.java` | Stops the turret at its limits, or if its encoder is not counting, in every OpMode that turns it except Turret Test (limits only). The limits are `TURRET_MAX_LEFT_DEG` 31.9 and `TURRET_MAX_RIGHT_DEG` 150 in `RobotConfig.java`. |
+| `TurretGuard.java` | Stops the turret at its limits, or if its encoder is not counting (a turret that does not move at low power first gets a push at 0.2), and slows it as it gets close to a limit, in every OpMode that turns it except Turret Test (limits only). The limits are `TURRET_MAX_LEFT_DEG` 80 and `TURRET_MAX_RIGHT_DEG` 80 in `RobotConfig.java`. |
 | `TurretAim.java` | HIVE and CELL positions, turret pivot offset (`PIVOT_FORWARD_IN` -5.5), shooter height. |
 | `pedro/Constants.java` | Drive motor names and directions, Pinpoint pod offsets, tuned path-following values. Only replace with AutoTune output. |
 | `ExpirAuto.java` | Settings for the "(expir)" autos: shot time, intake time, flower reach-in, time limits. |
@@ -130,7 +132,7 @@ The match TeleOp. Driving goes through Pedro (`follower.manual`), so odometry ke
 | GP2 X (hold) | Reverse intake and feeder (unjam) |
 | GP2 left trigger (hold) | Flower ramp down; let go = up |
 | GP2 RB / LB (hold) | Backspin ramp up / down |
-| GP2 right stick X | Turret at 0.2 power. Stops 31.9 degrees left and 150 right of where it faced at INIT |
+| GP2 right stick X | Turret, faster the further you push (up to 0.45 power). Stops 80 degrees left and right of the turret zero (set in auto) |
 | GP2 BACK | Flywheel and intake off |
 
 ### `BlueTeleOp.java` ("Blue TeleOp")
@@ -156,14 +158,15 @@ An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the in
 | Turret Test (`Turrettest.java`) | Fixed-power checks with no PID. GP2 A flywheel on/off (starts at 50%), D-pad changes power, Y full power, X resets the max RPM readout, bumpers turn the turret at 0.3, B intake, right trigger feeder + intake. |
 | Flywheel Tuner Data | Test 1 (A) spin-up: K, tau, noise. Test 2 (B) ball dip and the F that holds that speed. Test 3 (Y) PID check: rise, overshoot, steady error, each ball's dip and recovery. D-pad left/right picks P, I or F and the bumpers change it live. Logs to `/sdcard/FIRST/flywheel_<time>.csv`; pull them with `bash ~/code/FTC-install/pull-flywheel-logs.sh`. |
 | Ramp Test | D-pad and bumpers move the flower ramp; A saves the floor, Y saves the top (files on the hub), LT tests the motion, X deletes the saved spots. |
-| AprilTag Testing Red / Blue | Drive while the turret centers itself on the open HIVE CELL's 4 AprilTags. |
+| AprilTag Testing Red / Blue | Drive while the turret centers itself on the open HIVE CELL's 4 AprilTags. Each run is recorded to `/sdcard/FIRST/aim_<time>.csv` for tuning. |
 
 ## 9. Shared helpers
 
 - **`FlywheelPIDF.java`**: power = F x target + P x error + I x integral + D x change, with F scaled by 12 V / battery volts. The integral only builds within 300 RPM of the target. Gains are in `RobotConfig.java`, set 2026-12-28 for the geared shooter (not checked yet). The old shooter's (P 0.000342, I 0.0004, F 0.000214) were checked on 2026-12-13: rise 0.27 s, steady error 0, each ball recovered in 0.18 s at 2700 RPM.
 - **`FlowerRamp.java`**: two servos (`rampServo`, and `rampServo2` reversed) get the same position. Nothing moves at INIT; the first `update()` after START sends the ramp up. `lower()` / `raise()` set the target and `update()` moves toward it at `SPEED`.
-- **`TurretAim.java`**: from the robot pose, the CELL on the robot's half of the field (`y >= 72` = far CELL), the turret angle (limited to 31.9 degrees left and 150 right) and the flat distance used by the shot table. No hardware.
-- **`HiveTags.java`**: opens `Webcam`, knows the 16 HIVE AprilTag IDs (30 to 45), finds the middle of a CELL's tag row and turns it into turret power.
+- **`TurretAim.java`**: from the robot pose, the CELL on the robot's half of the field (`y >= 72` = far CELL), the turret angle (limited to 80 degrees left and right) and the flat distance used by the shot table. No hardware.
+- **`HiveTags.java`**: opens `Webcam`, knows the 16 HIVE AprilTag IDs (30 to 45), finds the middle of a CELL's tag row and turns it into turret power. `isNewFrame()` says if a reading is new. Aiming speed is `AIM_*`; `CAMERA_RIGHT_IN` corrects for the camera sitting 4 cm right of the flywheel.
+- **`AngleHistory.java`**: where the turret pointed when a camera frame was taken, so the tag aim does not overshoot.
 - **`FlywheelStats.java`**: scores Flywheel Tuner Data's test 3.
 
 ## 10. Hardware names
@@ -177,7 +180,7 @@ These must match the Driver Hub configuration exactly, or INIT crashes. Hub and 
 | `flywheel` | autos, TeleOps, test OpModes | Shooter wheel (72 mm compliant wheel, 1:1 belt) |
 | `intakemotor` | autos, TeleOps | Intake |
 | `feedingmotor` | autos, TeleOps | Feeds balls into the flywheel |
-| `turretmotor` | TeleOps, Turret Test, AprilTag Testing | Turns the turret (encoder zeroed at INIT) |
+| `turretmotor` | autos (zero only), TeleOps, Turret Test, AprilTag Testing | Turns the turret (see Turret zero in section 2) |
 | `turretServo` | Red/Blue TeleOp | Backspin ramp (the name is historical) |
 | `rampServo`, `rampServo2` | `FlowerRamp` | Flower ramp servos |
 | `Webcam` | `HiveTags` | AprilTag camera |

@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 @TeleOp(name = "IntakeTeleOp")
 public class IntakeTeleOp extends OpMode {
@@ -16,7 +17,7 @@ public class IntakeTeleOp extends OpMode {
     /* ---------------- HARDWARE ---------------- */
     DcMotor FrontLeftWheel, FrontRightWheel, BackLeftWheel, BackRightWheel;
     DcMotor IntakeMotor, FeedingMotor;
-    DcMotorEx turretMotor;      // spins the turret; encoder zero = turret facing the start (set at INIT)
+    DcMotorEx turretMotor;      // spins the turret; its zero is kept, see TurretMotor.java
     final TurretGuard guard = new TurretGuard();
     FlowerRamp ramp;            // two flower ramp servos (rampServo + rampServo2, mirrored)
 
@@ -37,12 +38,7 @@ public class IntakeTeleOp extends OpMode {
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         FeedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
 
-        turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
-        turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setPower(0);
+        turretMotor = TurretMotor.initKeepZero(hardwareMap); // keeps the zero, so the match TeleOps' limits stay right
 
         ramp = new FlowerRamp(hardwareMap); // nothing moves during INIT; the first update() (at START) sends it all the way up
 
@@ -104,7 +100,7 @@ public class IntakeTeleOp extends OpMode {
         /* -------- TURRET (gamepad2 right stick X) -------- */
         double turretDeg = turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
         double stickX = gamepad2.right_stick_x;
-        double power = Math.abs(stickX) < TURRET_STICK_DEADZONE ? 0 : Math.signum(stickX) * TURRET_MOTOR_POWER;
+        double power = turretStickPower(stickX);
         power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
         turretMotor.setPower(power);
 

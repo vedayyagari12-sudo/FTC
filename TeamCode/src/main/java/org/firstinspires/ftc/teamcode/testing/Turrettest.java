@@ -7,6 +7,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
+
 /**
  * Turret Test - SIMPLIFIED to rule out code. No PID, no Pedro, no RUN_TO_POSITION, no stick math.
  * Every motor gets a plain fixed power. Encoders are only READ and shown, except that the
@@ -54,12 +56,7 @@ public class Turrettest extends OpMode {
         flywheel.setDirection(FLYWHEEL_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
         flywheel.setPower(0);
 
-        turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
-        turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD); // same as the TeleOps
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER); // plain power, no position control
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setPower(0);
+        turretMotor = TurretMotor.initKeepZero(hardwareMap); // keeps the zero, so the match TeleOps' limits stay right
 
         intakeMotor = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);

@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.subsystems.AngleHistory;
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
@@ -28,7 +29,7 @@ import java.util.List;
  *   4. When the webcam (on the turret) sees the CELL's tags, the difference between where the tags are and where
  *      odometry says the CELL is becomes tagOffsetDeg. It is smoothed (TAG_BLEND) and KEPT when the tags leave view,
  *      so odometry drift stays corrected. Offsets bigger than MAX_TAG_OFFSET_DEG are ignored. Switching the hive clears it.
- *   The turret encoder is zeroed at INIT, so the turret must face straight ahead when INIT is pressed.
+ *   The turret angle counts from the zero set in auto (see TurretMotor.java). Check the angle shown after INIT.
  *
  * TURRET ANGLES: + = RIGHT (clockwise from above), 0 = straight ahead at INIT, like the team build site
  *   (upgrade.torquetyrants.org/#turret), which lists the hard stops at -41.9 (left) and +252.9 (right).
@@ -77,6 +78,8 @@ public class OdoAimTest extends RedTeleOp {
     HiveTags tags;
     double tagOffsetDeg = 0;   // + = right; tag direction minus odometry direction, kept when the tags leave view
     boolean tagOffsetSet = false;
+    String tagNote = "no camera frame yet";
+    final AngleHistory offOdo = new AngleHistory(); // turret angle minus odometry direction, + = right
 
     int hive = START_HIVE;
     int openCell = 0;           // index in HIVE_CELLS[hive] of the open CELL
@@ -90,10 +93,9 @@ public class OdoAimTest extends RedTeleOp {
     public void init() {
         super.init();
         tags = new HiveTags(hardwareMap); // opens the "Webcam"; nothing moves
-        telemetry.addLine("odoAimTest: hive " + HIVE_NAMES[hive] + " (gamepad 2 left stick button switches). Turret must face straight ahead now.");
-        if (!TICKS_MEASURED) telemetry.addLine("TICKS_PER_DEG not measured yet: aim is OFF.");
-        if (!CELLS_MEASURED) telemetry.addLine("CELL positions not measured yet.");
-        telemetry.update();
+        initNote = "odoAimTest: hive " + HIVE_NAMES[hive] + " (gamepad 2 left stick button switches)."
+                + (TICKS_MEASURED ? "" : " TICKS_PER_DEG not measured yet: aim is OFF.")
+                + (CELLS_MEASURED ? "" : " CELL positions not measured yet.");
     }
 
     @Override
@@ -111,6 +113,8 @@ public class OdoAimTest extends RedTeleOp {
             openKnown = false;
             tagOffsetDeg = 0;
             tagOffsetSet = false;
+            offOdo.clear();
+            tagNote = "hive switched";
             hiveToggleReady = false;
         }
 
@@ -123,7 +127,9 @@ public class OdoAimTest extends RedTeleOp {
         List<String> hiveCells = Arrays.asList(HIVE_CELLS[hive]);
         HiveTags.Cell cell = tags.bestCell(hiveCells, detections);
         if (cell != null) {
-            openCell = cell.name.equals(HIVE_CELLS[hive][1]) ? 1 : 0;
+            int seenCell = cell.name.equals(HIVE_CELLS[hive][1]) ? 1 : 0;
+            if (seenCell != openCell) offOdo.clear(); // the history was for the other CELL
+            openCell = seenCell;
             openKnown = true;
         }
         double aimX = CELL_AIM[hive][openCell][0];
@@ -140,10 +146,14 @@ public class OdoAimTest extends RedTeleOp {
 
         // AprilTag drift offset. The camera is on the turret, so the tags' direction from the robot's front is
         // turretDeg - bearingDeg (bearing is + = left). Only trusted with a working, measured encoder.
-        String tagNote = "no " + HIVE_NAMES[hive] + " tags in view";
-        if (cell != null) {
-            double seen = wrapDeg((turretDeg - cell.bearingDeg) - wantedRight);
-            if (!TICKS_MEASURED || guard.encoderDead) {
+        // Each frame counts once, with where the turret and robot were when it was taken (AngleHistory).
+        offOdo.add(System.nanoTime(), turretDeg - wantedRight);
+        if (tags.isNewFrame() && cell == null) tagNote = "no " + HIVE_NAMES[hive] + " tags in view";
+        if (tags.isNewFrame() && cell != null) {
+            double seen = wrapDeg(offOdo.at(cell.frameNanos) - cell.bearingDeg);
+            if (Double.isNaN(seen)) {
+                tagNote = cell.name + " seen, frame older than the turret history: skipped";
+            } else if (!TICKS_MEASURED || guard.encoderDead) {
                 tagNote = cell.name + " seen, offset NOT used (encoder not measured / not counting)";
             } else if (Math.abs(seen) > MAX_TAG_OFFSET_DEG) {
                 tagNote = String.format("%s says %.1f deg off: too big, ignored", cell.name, seen);
@@ -172,10 +182,10 @@ public class OdoAimTest extends RedTeleOp {
         double power;
         String mode;
         if (aimOn) {
-            power = -HiveTags.aimPower(target - turretDeg); // aimPower takes + = left; positive power turns RIGHT
-            mode = !reachable ? "AIM ON, OUT OF REACH: turn the robot" : power == 0 ? "AIM ON, on target" : "AIM ON, aiming";
+            power = HiveTags.aimPower(turretDeg - target, turretMotor.getVelocity() / TICKS_PER_DEG); // aimPower takes + = left; positive power turns RIGHT
+            mode = !reachable ? "AIM ON, OUT OF REACH: turn the robot" : Math.abs(turretDeg - target) <= HiveTags.AIM_TOLERANCE_DEG ? "AIM ON, on target" : "AIM ON, aiming";
         } else if (Math.abs(gamepad2.right_stick_x) > TURRET_STICK_DEADZONE) {
-            power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
+            power = turretStickPower(gamepad2.right_stick_x);
             mode = "AIM OFF, by hand";
         } else {
             power = 0;

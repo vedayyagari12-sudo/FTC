@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 /**
  * Close Red Dead Auto  -  drives to the parking zone and stops. No flywheel, no intake.
@@ -45,6 +46,7 @@ public class CloseRedAlliancePark extends OpMode {
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
+        TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
 
         Pose start = new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
         follower.setPose(start);

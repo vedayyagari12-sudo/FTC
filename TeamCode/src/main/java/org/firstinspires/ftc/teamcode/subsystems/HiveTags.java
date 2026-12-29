@@ -15,6 +15,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,16 +31,26 @@ import java.util.List;
  */
 public class HiveTags {
 
-    /* ---------------- CAMERA (goBILDA global shutter, 1280x800, up to 100 fps, 70 degree FOV) ---------------- */
+    /* ---------------- CAMERA (Arducam OV9782, global shutter, 1280x800 sensor, MJPEG up to 120 fps) ---------------- */
     static final String CAMERA_NAME = "Webcam";            // must match the Robot Controller config (USB)
-    static final int CAMERA_WIDTH = 1280, CAMERA_HEIGHT = 800;
+    // Sizes it supports: 1280x800, 1280x720, 800x600, 640x480, 320x240 (any other size fails at INIT). At 1280x800 the hub only
+    // managed 10 fps: unpacking and searching the pictures is the slow part, not the camera.
+    static final int CAMERA_WIDTH = 640, CAMERA_HEIGHT = 480;
     // No calibration file exists for this camera, so the lens model comes from the field of view.
     // TODO confirm: 70 is taken as the HORIZONTAL FOV. If it is the diagonal FOV, use 61 here (70 diagonal on a 16:10 sensor).
     static final double CAMERA_HFOV_DEG = 70.0;
-    static final double FOCAL_PX = (CAMERA_WIDTH / 2.0) / Math.tan(Math.toRadians(CAMERA_HFOV_DEG / 2)); // about 914
+    // The 70 degrees is for the full 1280 px width (914 px). ASSUMES 640x480 is the full 800 px height scaled down (x 0.6).
+    // TODO check: tape-measure camera to tags against the distance on the Driver Hub. If that is wrong, scale this by real / shown.
+    static final double FOCAL_PX = (1280 / 2.0) / Math.tan(Math.toRadians(CAMERA_HFOV_DEG / 2)) * CAMERA_HEIGHT / 800; // about 548
+    // The camera sits this far to the RIGHT of the flywheel, seen from behind the shooter (measured 2026-12-28: 4 cm, same height).
+    // Centering the camera would point the shooter to the side (3 deg at 30 in), so bearingDeg is corrected for it.
+    // ASSUMES the camera points the same way as the shooter. Negative = camera on the left.
+    static final double CAMERA_RIGHT_IN = 4 / 2.54;
     // 1 = search the full-resolution image: finds small, far or tilted tags, but gives fewer frames per second.
     // Raise to 2 if the "Camera" telemetry fps is too low; lower numbers find more of the 4 tags.
-    static final float DECIMATION = 1;
+    // At 1280x800: 1 gave 4.4 fps with pictures 0.22 s old, 2 gave 10 fps and 0.11 s.
+    static final float DECIMATION = 1.5f;
+    static final double NO_PICTURE_SECONDS = 3; // no picture for this long: restart the camera stream
 
     /* ---------------- HIVE TAGS (SDK 12.0 BioBuzz cluster layout) ---------------- */
     static final double TAG_SIZE_IN = 3.25;
@@ -48,10 +59,12 @@ public class HiveTags {
     static final double[] SLOT_IN = {-6.5, -2.75, 2.75, 6.5}; // where each of the 4 tags sits along the row; the middle is 0
 
     /* ---------------- TURRET CENTERING (tune on the robot) ---------------- */
-    static final double AIM_TOLERANCE_DEG = 1.5;  // "centered" when the target is within this many degrees
-    static final double AIM_KP            = 0.008; // turret power per degree off center
-    static final double AIM_MIN_POWER     = 0.10; // smallest power that still turns the turret; raise it if the turret stops short
-    static final double AIM_MAX_POWER     = 0.20; // keep it slow: the camera lags the turret by a frame or two
+    public static final double AIM_TOLERANCE_DEG = 1.5;  // "centered" when the target is within this many degrees
+    static final double AIM_KP            = 0.03;  // turret power per degree off center
+    static final double AIM_KD            = 0.002; // power taken off per deg/s of turret speed: raise it if the turret swings past the target
+    static final double AIM_MIN_POWER     = 0.13; // (0.10 only turned it about 10 deg/s) smallest power that still turns the turret; raise it if the turret stops short
+    static final double AIM_MAX_POWER     = 0.60; // top aiming speed. TurretGuard still slows it near the limits
+    static final double AIM_STOPPED_DEG_S = 15;   // AIM_MIN_POWER is only for getting going: not used above this speed
 
     final VisionPortal portal;
     final AprilTagProcessor processor;
@@ -61,8 +74,9 @@ public class HiveTags {
         public String name;
         public int tagsSeen;          // how many of its 4 tags are in view
         public String ids = "";       // which ones, for telemetry
-        public double bearingDeg;     // to the middle of the row, + = left of the camera's center
+        public double bearingDeg;     // from where the SHOOTER points to the middle of the row, + = left
         public double rangeIn;        // average distance to its tags
+        public long frameNanos;       // when the picture was taken (System.nanoTime() clock), for AngleHistory
     }
 
     public HiveTags(HardwareMap hardwareMap) {
@@ -83,13 +97,59 @@ public class HiveTags {
         portal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, CAMERA_NAME))
                 .setCameraResolution(new Size(CAMERA_WIDTH, CAMERA_HEIGHT))
-                .setStreamFormat(VisionPortal.StreamFormat.MJPEG) // YUY2 cannot carry 1280x800 at a useful frame rate over USB 2
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG) // the camera's YUY2 modes only do 10 fps
                 .addProcessor(processor)
                 .build();
     }
 
+    private List<AprilTagDetection> latest = new ArrayList<>();
+    private boolean newFrame = false;
+
+    /** The tags in the latest camera frame. Call once per loop. Loops are faster than the camera, so check isNewFrame(). */
     public List<AprilTagDetection> detections() {
-        return processor.getDetections();
+        List<AprilTagDetection> fresh = processor.getFreshDetections(); // null = no new frame since the last call
+        newFrame = fresh != null;
+        if (newFrame) {
+            latest = fresh;
+            lastPictureNanos = System.nanoTime();
+        } else if (secondsWithoutPicture() > NO_PICTURE_SECONDS) {
+            latest = new ArrayList<>(); // too old to use
+            restartIfStuck();
+        }
+        return latest;
+    }
+
+    // 2026-12-28: in 5 of 10 recorded runs the camera sent no pictures at all. Restart its stream when that happens.
+    private long lastPictureNanos = System.nanoTime(), lastRestartNanos = System.nanoTime();
+    private int restarts = 0;
+
+    private double secondsWithoutPicture() {
+        return (System.nanoTime() - lastPictureNanos) / 1e9;
+    }
+
+    /** Stops the stream, and starts it again in a later loop when the camera is ready. Both run in the background. */
+    private void restartIfStuck() {
+        VisionPortal.CameraState state = portal.getCameraState();
+        if (state == VisionPortal.CameraState.STREAMING && (System.nanoTime() - lastRestartNanos) / 1e9 > NO_PICTURE_SECONDS) {
+            lastRestartNanos = System.nanoTime();
+            restarts++;
+            portal.stopStreaming();
+        } else if (state == VisionPortal.CameraState.CAMERA_DEVICE_READY) {
+            lastRestartNanos = System.nanoTime();
+            portal.resumeStreaming();
+        }
+    }
+
+    /** "" while pictures arrive, otherwise what is wrong, for the Driver Hub. */
+    public String cameraProblem() {
+        double s = secondsWithoutPicture();
+        if (s < NO_PICTURE_SECONDS) return "";
+        return String.format("NO CAMERA PICTURES for %.0f s (%s, restarted %d times). Check the camera cable.", s, portal.getCameraState(), restarts);
+    }
+
+    /** True if the last detections() call returned a frame not seen before. Only then is it a new reading to aim with. */
+    public boolean isNewFrame() {
+        return newFrame;
     }
 
     /** The CELL among these names with the most of its tags in view, or null if none is in view. */
@@ -119,12 +179,13 @@ public class HiveTags {
             slots[cell.tagsSeen] = SLOT_IN[slot];
             columns[cell.tagsSeen] = s.center.x;
             cell.tagsSeen++;
+            cell.frameNanos = s.frameAcquisitionNanoTime;
             cell.ids += (cell.ids.isEmpty() ? "" : " ") + s.id;
             if (s.ftcPose != null) { rangeSum += s.ftcPose.range; ranges++; }
         }
         if (cell.tagsSeen == 0) return null;
-        cell.bearingDeg = Math.toDegrees(Math.atan((CAMERA_WIDTH / 2.0 - rowMiddleColumn(slots, columns, cell.tagsSeen)) / FOCAL_PX));
         cell.rangeIn = ranges > 0 ? rangeSum / ranges : Double.NaN;
+        cell.bearingDeg = shooterBearingDeg((CAMERA_WIDTH / 2.0 - rowMiddleColumn(slots, columns, cell.tagsSeen)) / FOCAL_PX, cell.rangeIn);
         return cell;
     }
 
@@ -141,11 +202,26 @@ public class HiveTags {
         return (su - slope * sx) / n;
     }
 
-    /** Turret power that turns toward a target this many degrees off (+ = left). 0 when centered. Positive power = RIGHT. */
-    public static double aimPower(double offDeg) {
+    /**
+     * Bearing of the target from the shooter, + = left. tanLeft = how far left of the camera's center line the target is, divided
+     * by its distance. The shooter's line runs CAMERA_RIGHT_IN to the left of the camera's.
+     */
+    static double shooterBearingDeg(double tanLeft, double rangeIn) {
+        double shift = rangeIn > 0 ? CAMERA_RIGHT_IN / rangeIn : 0; // unknown distance (NaN): no correction
+        return Math.toDegrees(Math.atan(tanLeft - shift));
+    }
+
+    /**
+     * Turret power that turns toward a target this many degrees off (+ = left). 0 when centered. Positive power = RIGHT.
+     * turretDegPerSec = how fast the turret turns now, + = RIGHT. It eases off early so the turret does not swing past.
+     */
+    public static double aimPower(double offDeg, double turretDegPerSec) {
         if (Math.abs(offDeg) <= AIM_TOLERANCE_DEG) return 0;
-        double magnitude = Range.clip(Math.abs(offDeg) * AIM_KP, AIM_MIN_POWER, AIM_MAX_POWER);
-        return offDeg > 0 ? -magnitude : magnitude;
+        double right = offDeg > 0 ? -1 : 1;                 // the way to turn
+        double speed = turretDegPerSec * right;             // + = already turning that way
+        double magnitude = Math.abs(offDeg) * AIM_KP - speed * AIM_KD;
+        if (speed < AIM_STOPPED_DEG_S) magnitude = Math.max(magnitude, AIM_MIN_POWER);
+        return right * Range.clip(magnitude, 0, AIM_MAX_POWER); // 0 = the motor brakes
     }
 
     /** Driver Hub lines for everything the camera sees: a headline, one line per CELL in view, then any other tag. */
@@ -154,7 +230,7 @@ public class HiveTags {
         for (String name : CELLS) {
             Cell c = cell(name, detections);
             if (c == null) continue;
-            telemetry.addLine(String.format("  %s: %d of 4 tags (%s), middle at %.1f deg (+ = left), %.0f in%s",
+            telemetry.addLine(String.format("  %s: %d of 4 tags (%s), shooter off by %.1f deg (+ = left), %.0f in%s",
                     c.name, c.tagsSeen, c.ids, c.bearingDeg, c.rangeIn, ourCells.contains(c.name) ? "  <- our HIVE" : ""));
         }
         for (AprilTagDetection d : detections) {
@@ -164,6 +240,7 @@ public class HiveTags {
             }
         }
         telemetry.addData("Camera", "%s, %.0f fps", portal.getCameraState(), portal.getFps());
+        if (!cameraProblem().isEmpty()) telemetry.addLine(cameraProblem());
     }
 
     public void close() {

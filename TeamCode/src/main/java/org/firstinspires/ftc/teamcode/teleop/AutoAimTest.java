@@ -11,6 +11,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import java.util.Arrays;
 import java.util.List;
 
+import org.firstinspires.ftc.teamcode.subsystems.AngleHistory;
 import org.firstinspires.ftc.teamcode.subsystems.HiveTags;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
 import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
@@ -44,14 +45,15 @@ public class AutoAimTest extends BlueTeleOp {
     HiveTags tags;
     boolean openKnown = false; // a blue CELL has been seen, so openFar is real
     boolean openFar = false;   // true = "BLUE SCORING" (far) CELL is open
+    boolean lastFar = false;   // the CELL aimed at in the last loop
     double tagOffsetDeg = 0;   // tag aim minus odometry aim, kept while the tags are out of view
+    final AngleHistory offOdo = new AngleHistory(); // turret angle minus odometry aim, + = left
 
     @Override
     public void init() {
         super.init();                     // everything Blue TeleOp sets up, including the start pose and the turret motor
         tags = new HiveTags(hardwareMap);
-        telemetry.addLine("autoAimTest: the turret aims at the open blue CELL by itself.");
-        telemetry.update();
+        initNote = "autoAimTest: the turret aims at the open blue CELL by itself.";
     }
 
     @Override
@@ -65,23 +67,29 @@ public class AutoAimTest extends BlueTeleOp {
             openKnown = true;
         }
         boolean far = openKnown ? openFar : pose.y() >= 72;
+        if (far != lastFar) offOdo.clear(); // the history was for the other CELL
+        lastFar = far;
         TurretAim.Result odo = TurretAim.aim(pose.x(), pose.y(), pose.heading(), TurretAim.BLUE, far);
 
         // Turret angle, + = LEFT (counter-clockwise) like TurretAim. The encoder counts up turning RIGHT (positive power).
         int ticks = turretMotor.getCurrentPosition();
         double turretLeftDeg = -ticks / TURRET_TICKS_PER_DEG;
         // Past a limit odo.turretDeg is clamped, so the difference would be a false correction.
-        if (cell != null && !odo.outOfRange) tagOffsetDeg = (turretLeftDeg + cell.bearingDeg) - odo.turretDeg;
+        offOdo.add(System.nanoTime(), odo.outOfRange ? Double.NaN : turretLeftDeg - odo.turretDeg);
+        if (cell != null && tags.isNewFrame()) { // each frame once, with where the turret and robot were when it was taken
+            double then = offOdo.at(cell.frameNanos);
+            if (!Double.isNaN(then)) tagOffsetDeg = then + cell.bearingDeg;
+        }
         double targetLeftDeg = Range.clip(odo.turretDeg + tagOffsetDeg, -TurretGuard.MAX_RIGHT_DEG, TurretGuard.MAX_LEFT_DEG);
 
         double power;
         String mode;
         if (Math.abs(gamepad2.right_stick_x) > TURRET_STICK_DEADZONE) {
-            power = Math.signum(gamepad2.right_stick_x) * TURRET_MOTOR_POWER;
+            power = turretStickPower(gamepad2.right_stick_x);
             mode = "by hand";
         } else {
-            power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg); // positive power turns RIGHT
-            mode = power == 0 ? "ON TARGET" : "aiming";
+            power = HiveTags.aimPower(targetLeftDeg - turretLeftDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG); // positive power turns RIGHT
+            mode = Math.abs(targetLeftDeg - turretLeftDeg) <= HiveTags.AIM_TOLERANCE_DEG ? "ON TARGET" : "aiming";
         }
         power = guard.limit(power, -turretLeftDeg, ticks, getRuntime()); // never past the limits, also by hand
         if (guard.atLimit) mode += " (at the limit)";

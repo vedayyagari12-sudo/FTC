@@ -17,7 +17,7 @@ This is the code for the 26-27 season for FTC Torque Tyrants ⚙️
 |---|---|
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/` | All robot code, in the folders below |
 | `.../config/` | `RobotConfig`: start poses, hardware names, powers and flywheel numbers |
-| `.../subsystems/` | Shared mechanism code: `TurretAim`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags` |
+| `.../subsystems/` | Shared mechanism code: `TurretAim`, `TurretGuard`, `TurretMotor`, `FlywheelPIDF`, `FlowerRamp`, `HiveTags`, `AngleHistory` |
 | `.../teleop/` | Red, Blue and Intake TeleOp, `AutoAimTest`, `OdoAimTest` |
 | `.../auto/` | The 4 full autos |
 | `.../auto/park/` | The 4 park autos and Red/Blue Auto Dead |

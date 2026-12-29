@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 /**
  * Red Auto Dead - drives FORWARD_IN inches straight ahead from wherever the robot is placed, then stops and holds there.
@@ -33,6 +34,7 @@ public class RedAutoDead extends OpMode {
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
+        TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
         follower.setPose(START);
         path = line(START, END).constant(0);
         telemetry.addLine(getClass().getSimpleName() + " ready: drives " + FORWARD_IN + " in forward, then stops.");
@@ -41,7 +43,7 @@ public class RedAutoDead extends OpMode {
 
     @Override
     public void start() {
-        autoEndPose = null; // field position unknown: TeleOp uses its TELEOP_START pose
+        clearSavedPoses(); // field position unknown: TeleOp uses its TELEOP_START pose
         follower.setPose(START);
         follower.update();
         follower.follow(path);
