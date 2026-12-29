@@ -45,6 +45,7 @@ public class AprilTagTestingRed extends OpMode {
     final TurretGuard guard = new TurretGuard();
     static final double TAG_TIMEOUT_S = 0.5; // no new camera frame for this long: stop aiming
     final AngleHistory turretHistory = new AngleHistory();
+    final AimLog aimLog = new AimLog(); // written to the hub at STOP
     double targetDeg = Double.NaN; // turret angle that centers the CELL, + = right. NaN = no tags in the last frame
     double lastFrameTime = 0;
     boolean autoAim = true;
@@ -95,6 +96,7 @@ public class AprilTagTestingRed extends OpMode {
         } else if (getRuntime() - lastFrameTime > TAG_TIMEOUT_S) {
             targetDeg = Double.NaN;
         }
+        double degPerSec = turretMotor.getVelocity() / TURRET_TICKS_PER_DEG; // + = right
         double stickX = gamepad2.right_stick_x;
         double power;
         String mode;
@@ -102,7 +104,7 @@ public class AprilTagTestingRed extends OpMode {
             power = Math.signum(stickX) * TURRET_MOTOR_POWER;
             mode = "by hand";
         } else if (autoAim && !Double.isNaN(targetDeg)) {
-            power = HiveTags.aimPower(turretDeg - targetDeg, turretMotor.getVelocity() / TURRET_TICKS_PER_DEG); // aimPower takes + = left
+            power = HiveTags.aimPower(turretDeg - targetDeg, degPerSec); // aimPower takes + = left
             mode = power == 0 ? "CENTERED" : "centering";
         } else {
             power = 0;
@@ -112,6 +114,9 @@ public class AprilTagTestingRed extends OpMode {
         if (guard.atLimit) mode += " (at the limit)";
         if (guard.encoderDead) mode = TurretGuard.DEAD_MESSAGE;
         turretMotor.setPower(power);
+        aimLog.add(getRuntime(), mode, turretDeg, targetDeg, degPerSec, power, tags.isNewFrame(),
+                target == null ? Double.NaN : (System.nanoTime() - target.frameNanos) / 1e6, target == null ? 0 : target.tagsSeen,
+                target == null ? Double.NaN : -target.bearingDeg, target == null ? Double.NaN : target.rangeIn);
 
         /* -------- TELEMETRY -------- */
         telemetry.addData("Turret", "%s, %.1f deg from start, target %.1f, power %.2f (+ = right)", mode, turretDeg, targetDeg, power);
@@ -126,5 +131,6 @@ public class AprilTagTestingRed extends OpMode {
         if (turretMotor != null) turretMotor.setPower(0);
         if (follower != null) { follower.stop(); follower.update(); }
         if (tags != null) tags.close();
+        aimLog.write();
     }
 }

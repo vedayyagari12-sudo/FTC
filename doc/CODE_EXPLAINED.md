@@ -160,7 +160,7 @@ An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the in
 | Turret Test (`Turrettest.java`) | Fixed-power checks with no PID. GP2 A flywheel on/off (starts at 50%), D-pad changes power, Y full power, X resets the max RPM readout, bumpers turn the turret at 0.3, B intake, right trigger feeder + intake. |
 | Flywheel Tuner Data | Test 1 (A) spin-up: K, tau, noise. Test 2 (B) ball dip and the F that holds that speed. Test 3 (Y) PID check: rise, overshoot, steady error, each ball's dip and recovery. D-pad left/right picks P, I or F and the bumpers change it live. Logs to `/sdcard/FIRST/flywheel_<time>.csv`; pull them with `bash ~/code/FTC-install/pull-flywheel-logs.sh`. |
 | Ramp Test | D-pad and bumpers move the flower ramp; A saves the floor, Y saves the top (files on the hub), LT tests the motion, X deletes the saved spots. |
-| AprilTag Testing Red / Blue | Drive while the turret centers itself on the open HIVE CELL's 4 AprilTags. |
+| AprilTag Testing Red / Blue | Drive while the turret centers itself on the open HIVE CELL's 4 AprilTags. Each run is recorded to `/sdcard/FIRST/aim_<time>.csv` for tuning. |
 
 ## 9. Shared helpers
 
