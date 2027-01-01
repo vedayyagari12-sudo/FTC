@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.testing;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -24,6 +25,8 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
  */
 @TeleOp(name = "Ramp Test", group = "Test")
 public class RampTest extends OpMode {
+
+    private RgbLight rgbLight;   // color changes every 3 seconds
     static final double SMALL_STEP = 0.01, BIG_STEP = 0.05;
 
     FlowerRamp ramp;
@@ -33,6 +36,7 @@ public class RampTest extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         ramp = new FlowerRamp(hardwareMap);
         telemetry.addLine("Press START: the ramp goes to the top.");
         addSpots();
@@ -40,7 +44,13 @@ public class RampTest extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         double step = 0;
         if (gamepad2.dpad_up && !upHeld) step = SMALL_STEP;
         if (gamepad2.dpad_down && !downHeld) step = -SMALL_STEP;

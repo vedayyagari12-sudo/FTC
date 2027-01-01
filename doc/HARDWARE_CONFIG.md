@@ -11,6 +11,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | Motor | 2 | `FrontLeft` | goBILDA 5202/3/4 series |
 | Motor | 3 | `FrontRight` | goBILDA 5202/3/4 series |
 | Servo | 0 | `rampServo2` | Servo |
+| Servo | 1 | `rgbLight` | Servo |
 | I2C bus 2 | 0 | `pinpoint` | goBILDA Pinpoint Odometry Computer |
 
 ## Expansion Hub 2

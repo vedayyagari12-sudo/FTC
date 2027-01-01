@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto;
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import static com.pedropathing.api.Paths.line;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -37,6 +38,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  */
 @Autonomous(name = "Far Blue Alliance 1", group = "Auto")
 public class FarBlueAlliance1 extends OpMode {
+
+    private RgbLight rgbLight;   // color changes every 3 seconds
 
     /* ---------------- START POSE ---------------- */
     static final double START_X = FAR_BLUE_START_X;
@@ -91,6 +94,7 @@ public class FarBlueAlliance1 extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         follower = Constants.create(hardwareMap);
 
         Pose start = new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
@@ -145,7 +149,13 @@ public class FarBlueAlliance1 extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         follower.update();
         flywheel.setPower(flywheelPID.pidf(flywheelOn ? targetRpm : 0)); // every loop
         ramp.update(); // every loop

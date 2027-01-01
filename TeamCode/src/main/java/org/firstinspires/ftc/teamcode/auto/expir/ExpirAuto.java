@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
@@ -53,6 +54,8 @@ import java.util.List;
  * EXPIR_RAMP_DOWN_POS / EXPIR_RAMP_UP_POS (RobotConfig) and starts lowering on the way to the flower.
  */
 public abstract class ExpirAuto extends OpMode {
+
+    private RgbLight rgbLight;   // color changes every 3 seconds
 
     /* ---------------- NUMBERS TO TUNE (all the "(expir)" autos share them) ---------------- */
     // The blocker is open and the intake runs this long per shot. 2026-12-13 flywheel log: 3 balls reached the wheel 1.2, 3.3 and 4.0 s after
@@ -418,6 +421,7 @@ public abstract class ExpirAuto extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         follower = Constants.create(hardwareMap);
 
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
@@ -455,7 +459,13 @@ public abstract class ExpirAuto extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         follower.update();
         flywheel.setPower(flywheelPID.pidf(flywheelOn ? targetRpm : 0)); // every loop
         ramp.update(); // every loop

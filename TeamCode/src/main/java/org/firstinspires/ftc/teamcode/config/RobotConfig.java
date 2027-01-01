@@ -49,6 +49,7 @@ public class RobotConfig {
     public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; spins the turret (Red/Blue TeleOp, IntakeTeleOp, Turret Test)
     public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
     public static final String BLOCKER_SERVO_NAME = "blockerservo";  // Expansion Hub servo 2; blocks balls from the flywheel until you shoot
+    public static final String RGB_LIGHT_NAME     = "rgbLight";      // goBILDA RGB Indicator Light, Control Hub servo 1
     public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; moves the shooting backspin ramp up/down (rollers on it are stationary)
 
     /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
@@ -64,6 +65,9 @@ public class RobotConfig {
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
     public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. The same motor also feeds: it is chained to the old feeding rollers.
+
+    /* ===================== RGB LIGHT ===================== */
+    public static final double RGB_INTERVAL_SEC = 3.0;   // seconds each color stays on
 
     /* ===================== BLOCKER (blockerservo, gamepad 2 right trigger) ===================== */
     public static final double BLOCKER_OPEN_POS   = 0.0;   // while shooting: balls can pass

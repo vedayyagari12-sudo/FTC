@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -47,6 +48,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 @TeleOp(name = "Red TeleOp")
 public class RedTeleOp extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     // Same steps and start as Turret Test, but starting at 75% = 1875 RPM, the same as the autos.
     static final int START_PERCENT = 75;
     static final int SMALL_STEP_PERCENT = 1;
@@ -80,6 +83,7 @@ public class RedTeleOp extends OpMode {
     /* ---------------- INIT ---------------- */
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         IntakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -123,7 +127,13 @@ public class RedTeleOp extends OpMode {
 
     /* ---------------- LOOP ---------------- */
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
 
         /* -------- MECANUM DRIVE (gamepad1) -------- */
         double y  = -gamepad1.left_stick_y;

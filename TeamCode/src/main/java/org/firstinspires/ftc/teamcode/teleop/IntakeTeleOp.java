@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -13,6 +14,8 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretGuard;
 
 @TeleOp(name = "IntakeTeleOp")
 public class IntakeTeleOp extends OpMode {
+
+    private RgbLight rgbLight;   // color changes every 3 seconds
 
     /* ---------------- HARDWARE ---------------- */
     DcMotor FrontLeftWheel, FrontRightWheel, BackLeftWheel, BackRightWheel;
@@ -31,6 +34,7 @@ public class IntakeTeleOp extends OpMode {
     /* ---------------- INIT ---------------- */
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         FrontLeftWheel  = hardwareMap.dcMotor.get(FRONT_LEFT_NAME);
         FrontRightWheel = hardwareMap.dcMotor.get(FRONT_RIGHT_NAME);
         BackLeftWheel   = hardwareMap.dcMotor.get(BACK_LEFT_NAME);
@@ -69,7 +73,13 @@ public class IntakeTeleOp extends OpMode {
 
     /* ---------------- LOOP ---------------- */
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
 
         /* -------- MECANUM DRIVE (gamepad1) -------- */
         double y  = -gamepad1.left_stick_y;

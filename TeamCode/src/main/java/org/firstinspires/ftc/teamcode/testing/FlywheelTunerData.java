@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -45,6 +46,8 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
  */
 @TeleOp(name = "Flywheel Tuner Data", group = "Test")
 public class FlywheelTunerData extends OpMode {
+
+    private RgbLight rgbLight;   // color changes every 3 seconds
 
     static final double SPINUP_SECONDS = 6.0;     // test 1 length (tau was 0.26 s on the 72 mm wheel). Raise it if telemetry says RPM was still climbing.
     static final double PID_SECONDS = 10.0;       // test 3 length
@@ -90,6 +93,7 @@ public class FlywheelTunerData extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -111,7 +115,13 @@ public class FlywheelTunerData extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         double now = getRuntime();
         double rpm = flywheelPIDF.rpm();
         double volts = flywheelPIDF.volts();

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -33,6 +34,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 @TeleOp(name = "Turret Test", group = "Test")
 public class Turrettest extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     static final double TURRET_POWER = 0.3;                // turret speed while a bumper is held
     static final double TRIGGER_THRESHOLD = 0.9;
 
@@ -48,6 +51,7 @@ public class Turrettest extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
         flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);   // plain power, the hub does no speed control
@@ -75,7 +79,13 @@ public class Turrettest extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         /* FLYWHEEL: fixed power only */
         if (!gamepad2.a) aReady = true;
         if (gamepad2.a && aReady) { flywheelOn = !flywheelOn; aReady = false; maxRpm = 0; minRpm = 1e9; }
