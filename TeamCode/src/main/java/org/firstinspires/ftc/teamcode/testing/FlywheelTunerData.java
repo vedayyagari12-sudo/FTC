@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
 import com.qualcomm.robotcore.util.ReadWriteFile;
@@ -65,7 +66,7 @@ public class FlywheelTunerData extends OpMode {
 
     DcMotorEx flywheel;
     DcMotor intakeMotor;
-    DcMotor feedingMotor;
+    Servo blockerServo;
     FlywheelPIDF flywheelPIDF;
 
     State state = State.IDLE;
@@ -102,10 +103,8 @@ public class FlywheelTunerData extends OpMode {
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setPower(0);
 
-        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
-        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
 
         telemetry.addLine("Flywheel Tuner Data ready. Unload all balls, then press START and A.");
         telemetry.update();
@@ -236,7 +235,7 @@ public class FlywheelTunerData extends OpMode {
         powerOut = state == State.SPINUP ? 1.0 : spinning ? shotPower : state == State.PIDCHECK ? pidPower : 0;
         flywheel.setPower(powerOut);
         boolean feeding = (state == State.FEEDING || state == State.PIDCHECK) && trigger;
-        feedingMotor.setPower(feeding ? FEED_POWER : 0);
+        blockerServo.setPosition(feeding ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
         intakeMotor.setPower(feeding ? INTAKE_MOTOR_POWER : 0);
 
         /* -------- TEST 3 NUMBERS (start over when the speed or a gain changes) -------- */
@@ -365,6 +364,6 @@ public class FlywheelTunerData extends OpMode {
         if (log.indexOf("\n") != log.length() - 1) writeLog(); // anything beyond the header
         if (flywheel != null) flywheel.setPower(0);
         if (intakeMotor != null) intakeMotor.setPower(0);
-        if (feedingMotor != null) feedingMotor.setPower(0);
+        if (blockerServo != null) blockerServo.setPosition(BLOCKER_CLOSED_POS);
     }
 }

@@ -63,7 +63,7 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 
 | File | What is in it |
 |---|---|
-| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake and feed powers (`INTAKE_MOTOR_POWER`, `FEED_POWER`, both -1.0), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_LEFT_DEG` 31.9, `TURRET_MAX_RIGHT_DEG` 150, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
+| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), TeleOp start, hardware names, intake power (`INTAKE_MOTOR_POWER` -1.0), blocker positions (`BLOCKER_OPEN_POS` 0, `BLOCKER_CLOSED_POS` 0.5), turret motor (`TURRET_MOTOR_POWER` 0.2, `TURRET_STICK_DEADZONE` 0.5, `TURRET_MAX_LEFT_DEG` 31.9, `TURRET_MAX_RIGHT_DEG` 150, `TURRET_DIRECTION` -1), backspin ramp (`BACKSPIN_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
 | `FlowerRamp.java` | Ramp `SPEED` and servo ranges. The floor and top are in `RobotConfig.java`: `FLOWER_RAMP_DOWN_POS`, `FLOWER_RAMP_UP_POS` (`EXPIR_RAMP_*` for the expir autos). Spots saved by Ramp Test on the hub override the first two. |
 | `TurretGuard.java` | Stops the turret at its limits, or if its encoder is not counting, in every OpMode that turns it except Turret Test (limits only). The limits are `TURRET_MAX_LEFT_DEG` 31.9 and `TURRET_MAX_RIGHT_DEG` 150 in `RobotConfig.java`. |
 | `TurretAim.java` | HIVE and CELL positions, turret pivot offset (`PIVOT_FORWARD_IN` -5.5), shooter height. |
@@ -102,7 +102,7 @@ Hand-written state machines in `loop()`.
 
 ### 6.3 Experimental "(expir)" autos
 
-`ExpirAuto.java` is an engine: each auto lists steps in `route()` (`drive`, `shoot`, `intake`, `move`, `pause`, `park`) and the engine runs them with a time limit on every step, so a blocked robot moves on. A shot waits until the robot has stopped and the flywheel is at speed, then runs the feeder and intake for 3.5 s. `parkBy(seconds)` starts the park drive by that time no matter what. `maxSpeed(...)` slows a drive that ends near a wall.
+`ExpirAuto.java` is an engine: each auto lists steps in `route()` (`drive`, `shoot`, `intake`, `move`, `pause`, `park`) and the engine runs them with a time limit on every step, so a blocked robot moves on. A shot waits until the robot has stopped and the flywheel is at speed, then opens the blocker and runs the intake for 3.5 s. `parkBy(seconds)` starts the park drive by that time no matter what. `maxSpeed(...)` slows a drive that ends near a wall.
 
 | Auto | Route |
 |---|---|
@@ -126,8 +126,8 @@ The match TeleOp. Driving goes through Pedro (`follower.manual`), so odometry ke
 | GP2 D-pad up/down, right/left | Flywheel +5% / -5%, +1% / -1% (starts at 75% = 1875 motor RPM) |
 | GP2 Y | Set the flywheel speed from the shot table for the current distance |
 | GP2 B | Intake on/off |
-| GP2 right trigger (all the way) | Shoot: feeder + intake |
-| GP2 X (hold) | Reverse intake and feeder (unjam) |
+| GP2 right trigger (all the way) | Shoot: blocker opens + intake |
+| GP2 X (hold) | Reverse intake (unjam) |
 | GP2 left trigger (hold) | Flower ramp down; let go = up |
 | GP2 RB / LB (hold) | Backspin ramp up / down |
 | GP2 right stick X | Turret at 0.2 power. Stops 31.9 degrees left and 150 right of where it faced at INIT |
@@ -147,13 +147,13 @@ Extends `RedTeleOp` and replaces only `updateTurret()`. The turret aims at the o
 
 ### `IntakeTeleOp.java` ("IntakeTeleOp")
 
-An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the intake, right trigger runs the feeder, left trigger lowers the flower ramp, right stick turns the turret. No flywheel.
+An older TeleOp that drives the wheels directly (no Pedro). GP2 B toggles the intake, right trigger opens the blocker and runs the intake, left trigger lowers the flower ramp, right stick turns the turret. No flywheel.
 
 ## 8. Test and tuning OpModes
 
 | OpMode | What it is for |
 |---|---|
-| Turret Test (`Turrettest.java`) | Fixed-power checks with no PID. GP2 A flywheel on/off (starts at 50%), D-pad changes power, Y full power, X resets the max RPM readout, bumpers turn the turret at 0.3, B intake, right trigger feeder + intake. |
+| Turret Test (`Turrettest.java`) | Fixed-power checks with no PID. GP2 A flywheel on/off (starts at 50%), D-pad changes power, Y full power, X resets the max RPM readout, bumpers turn the turret at 0.3, B intake, right trigger blocker + intake. |
 | Flywheel Tuner Data | Test 1 (A) spin-up: K, tau, noise. Test 2 (B) ball dip and the F that holds that speed. Test 3 (Y) PID check: rise, overshoot, steady error, each ball's dip and recovery. D-pad left/right picks P, I or F and the bumpers change it live. Logs to `/sdcard/FIRST/flywheel_<time>.csv`; pull them with `bash ~/code/FTC-install/pull-flywheel-logs.sh`. |
 | Ramp Test | D-pad and bumpers move the flower ramp; A saves the floor, Y saves the top (files on the hub), LT tests the motion, X deletes the saved spots. |
 | AprilTag Testing Red / Blue | Drive while the turret centers itself on the open HIVE CELL's 4 AprilTags. |
@@ -176,7 +176,7 @@ These must match the Driver Hub configuration exactly, or INIT crashes. Hub and 
 | `pinpoint` | `pedro/Constants.java` | goBILDA Pinpoint odometry |
 | `flywheel` | autos, TeleOps, test OpModes | Shooter wheel (72 mm compliant wheel, 1:1 belt) |
 | `intakemotor` | autos, TeleOps | Intake |
-| `feedingmotor` | autos, TeleOps | Feeds balls into the flywheel |
+| `blockerservo` | autos, TeleOps | Holds balls back; opens to shoot (the intake motor feeds them) |
 | `turretmotor` | TeleOps, Turret Test, AprilTag Testing | Turns the turret (encoder zeroed at INIT) |
 | `turretServo` | Red/Blue TeleOp | Backspin ramp (the name is historical) |
 | `rampServo`, `rampServo2` | `FlowerRamp` | Flower ramp servos |

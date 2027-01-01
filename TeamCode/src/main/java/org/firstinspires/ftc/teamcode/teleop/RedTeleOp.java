@@ -32,8 +32,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 D-pad right/left: flywheel speed +1% / -1%
  *   Gamepad 2 Y             : set the flywheel speed from the shot table for the current distance to the CELL
  *   Gamepad 2 B             : intake ON / OFF (toggle)
- *   Gamepad 2 RIGHT TRIGGER : hold ALL the way down = feeding motor + intake on (shoot)
- *   Gamepad 2 X             : hold = run the intake and feeding motor BACKWARDS (clear a jam; wins over shooting)
+ *   Gamepad 2 RIGHT TRIGGER : hold ALL the way down = blocker opens + intake on (shoot), let go = blocker closes
+ *   Gamepad 2 X             : hold = run the intake BACKWARDS (clear a jam; wins over shooting)
  *   Gamepad 2 LEFT TRIGGER  : hold = lower the flower ramp to the floor, let go = raise it (see FlowerRamp.java)
  *   Gamepad 2 RIGHT BUMPER  : hold = move the shooting backspin ramp UP (turretServo, slowly)
  *   Gamepad 2 LEFT BUMPER   : hold = move the shooting backspin ramp DOWN
@@ -56,7 +56,7 @@ public class RedTeleOp extends OpMode {
     /* ---------------- HARDWARE ---------------- */
     DcMotor IntakeMotor; // drive wheels are driven by Pedro 3's Follower (see loop())
     DcMotorEx flywheel;
-    DcMotor feedingMotor;
+    Servo blockerServo;                 // closed until the right trigger is held
     FlowerRamp ramp;
     DcMotorEx turretMotor;              // spins the turret; encoder zero = turret facing the start
     final TurretGuard guard = new TurretGuard();
@@ -94,10 +94,8 @@ public class RedTeleOp extends OpMode {
         flywheel.setPower(0);
         flywheelPID = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
 
-        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
-        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
 
         turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
         turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
@@ -191,10 +189,10 @@ public class RedTeleOp extends OpMode {
             intakeOn = !intakeOn;
             intakeToggleReady = false;
         }
-        // Same as Turret Test: trigger all the way down runs the feeding motor AND the intake.
+        // Same as Turret Test: trigger all the way down opens the blocker AND runs the intake.
         boolean feeding = gamepad2.right_trigger > TRIGGER_THRESHOLD;
         boolean reverse = gamepad2.x; // unjam: everything backwards while held
-        feedingMotor.setPower(reverse ? -FEED_POWER : feeding ? FEED_POWER : 0);
+        blockerServo.setPosition(feeding && !reverse ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
         if (reverse) runIntakeReverse(); else if (intakeOn || feeding) runIntake(); else stopIntake();
 
         /* -------- STOP EVERYTHING (gamepad2 BACK) -------- */
@@ -213,7 +211,7 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Flywheel speed", "%d%% = %.0f RPM target, %.0f actual%s", flywheelPercent, targetRpm, currentRpm,
                 atSpeed ? "  AT SPEED" : "");
         telemetry.addData("Intake", (intakeOn || feeding) ? "ON" : "OFF");
-        telemetry.addData("Feeding motor", feeding ? "ON" : "OFF");
+        telemetry.addData("Blocker", feeding && !reverse ? "OPEN" : "CLOSED");
         telemetry.addData("Ramp", ramp.status());
         // For checking odometry against a tape measure; the RPM does not use it.
         telemetry.addData("Distance", "%.1f in (flywheel shaft to %s CELL)", aim.distanceIn, aim.targetFar ? "far" : "audience");
@@ -248,7 +246,7 @@ public class RedTeleOp extends OpMode {
     @Override
     public void stop() {
         stopIntake();
-        if (feedingMotor != null) feedingMotor.setPower(0);
+        if (blockerServo != null) blockerServo.setPosition(BLOCKER_CLOSED_POS);
         if (turretMotor != null) turretMotor.setPower(0);
         if (flywheel != null) flywheel.setPower(0);
         if (follower != null) { follower.stop(); follower.update(); } // zeroes the drive motors

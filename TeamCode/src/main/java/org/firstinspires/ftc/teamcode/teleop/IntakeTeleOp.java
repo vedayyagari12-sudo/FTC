@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
@@ -15,7 +16,8 @@ public class IntakeTeleOp extends OpMode {
 
     /* ---------------- HARDWARE ---------------- */
     DcMotor FrontLeftWheel, FrontRightWheel, BackLeftWheel, BackRightWheel;
-    DcMotor IntakeMotor, FeedingMotor;
+    DcMotor IntakeMotor;
+    Servo blockerServo;
     DcMotorEx turretMotor;      // spins the turret; encoder zero = turret facing the start (set at INIT)
     final TurretGuard guard = new TurretGuard();
     FlowerRamp ramp;            // two flower ramp servos (rampServo + rampServo2, mirrored)
@@ -35,7 +37,6 @@ public class IntakeTeleOp extends OpMode {
         BackRightWheel  = hardwareMap.dcMotor.get(BACK_RIGHT_NAME);
 
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
-        FeedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
 
         turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
         turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
@@ -57,13 +58,12 @@ public class IntakeTeleOp extends OpMode {
         IntakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        FeedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        FeedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        FeedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
 
         stopIntake();
 
-        telemetry.addLine("Initialized. B toggles intake, hold right trigger to feed, hold left trigger to lower the flower ramp.");
+        telemetry.addLine("Initialized. B toggles intake, hold right trigger to shoot, hold left trigger to lower the flower ramp.");
         telemetry.update();
     }
 
@@ -91,11 +91,11 @@ public class IntakeTeleOp extends OpMode {
             intakeToggleReady = false;
         }
 
-        if (intakeOn) runIntake();
-        else          stopIntake();
-
-        /* -------- FEED (gamepad2 right trigger, hold) -------- */
-        FeedingMotor.setPower(gamepad2.right_trigger > 0.5 ? FEED_POWER : 0);
+        /* -------- SHOOT (gamepad2 right trigger, hold): blocker opens and the intake runs -------- */
+        boolean feeding = gamepad2.right_trigger > 0.5;
+        blockerServo.setPosition(feeding ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
+        if (intakeOn || feeding) runIntake();
+        else                     stopIntake();
 
         /* -------- FLOWER RAMP (gamepad2 left trigger: hold = down, let go = up) -------- */
         if (gamepad2.left_trigger > FlowerRamp.TRIGGER) ramp.lower(); else ramp.raise();
@@ -108,7 +108,7 @@ public class IntakeTeleOp extends OpMode {
         power = guard.limit(power, turretDeg, turretMotor.getCurrentPosition(), getRuntime()); // stops at a limit or if the encoder is not counting
         turretMotor.setPower(power);
 
-        telemetry.addData("Intake", intakeOn ? "RUNNING" : "STOPPED");
+        telemetry.addData("Intake", (intakeOn || feeding) ? "RUNNING" : "STOPPED");
         telemetry.addData("Ramp", ramp.status());
         telemetry.addData("Turret", "%.0f deg from start (limits %.0f left, %.0f right) %s", turretDeg, TURRET_MAX_LEFT_DEG, TURRET_MAX_RIGHT_DEG,
                 guard.encoderDead ? TurretGuard.DEAD_MESSAGE : "");
@@ -127,7 +127,7 @@ public class IntakeTeleOp extends OpMode {
     @Override
     public void stop() {
         stopIntake();
-        FeedingMotor.setPower(0);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
         turretMotor.setPower(0);
         FrontLeftWheel.setPower(0);
         FrontRightWheel.setPower(0);
