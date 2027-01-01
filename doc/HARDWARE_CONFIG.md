@@ -22,7 +22,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | Motor | 3 | `intakemotor` | goBILDA 5202/3/4 series |
 | Servo | 0 | `rampServo` | Servo |
 | Servo | 1 | `turretServo` | Servo |
-| Servo | 3 | `blockerservo` | Servo |
+| Servo | 2 | `blockerservo` | Servo |
 
 ## USB
 

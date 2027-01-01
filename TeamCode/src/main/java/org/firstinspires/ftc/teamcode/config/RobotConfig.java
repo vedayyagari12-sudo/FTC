@@ -48,7 +48,7 @@ public class RobotConfig {
     public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 3
     public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; spins the turret (Red/Blue TeleOp, IntakeTeleOp, Turret Test)
     public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
-    public static final String BLOCKER_SERVO_NAME = "blockerservo";  // Expansion Hub servo 3; blocks balls from the flywheel until you shoot
+    public static final String BLOCKER_SERVO_NAME = "blockerservo";  // Expansion Hub servo 2; blocks balls from the flywheel until you shoot
     public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; moves the shooting backspin ramp up/down (rollers on it are stationary)
 
     /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
