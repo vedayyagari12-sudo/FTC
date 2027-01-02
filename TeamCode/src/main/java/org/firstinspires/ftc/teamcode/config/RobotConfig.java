@@ -46,9 +46,10 @@ public class RobotConfig {
     public static final String BACK_RIGHT_NAME    = "BackRight";
     public static final String FLYWHEEL_NAME      = "flywheel";      // Expansion Hub motor 2
     public static final String INTAKE_MOTOR_NAME  = "intakemotor";   // Expansion Hub motor 3
-    public static final String FEEDING_MOTOR_NAME = "feedingmotor";  // Expansion Hub motor 1
     public static final String TURRET_MOTOR_NAME  = "turretmotor";   // Expansion Hub motor 0; spins the turret (Red/Blue TeleOp, IntakeTeleOp, Turret Test)
     public static final String RAMP_SERVO_NAME    = "rampServo";     // Expansion Hub servo 0; FlowerRamp.java drives it (it keeps its own SERVO_NAME) together with rampServo2 (Control Hub servo 0)
+    public static final String BLOCKER_SERVO_NAME = "blockerservo";  // Expansion Hub servo 2; blocks balls from the flywheel until you shoot
+    public static final String RGB_LIGHT_NAME     = "rgbLight";      // goBILDA RGB Indicator Light, Control Hub servo 1
     public static final String TURRET_SERVO_NAME  = "turretServo";   // Expansion Hub servo 1; moves the shooting backspin ramp up/down (rollers on it are stationary)
 
     /* ===================== TURRET MOTOR (gamepad 2 right stick X) ===================== */
@@ -63,8 +64,30 @@ public class RobotConfig {
     public static final double TURRET_DIRECTION      = -1.0;   // 2026-12-14: at +1.0 stick RIGHT turned the turret LEFT and the AprilTag aim ran away. Flips power AND encoder
 
     /* ===================== POWERS (-1 to 1; flip the sign if a part runs backwards) ===================== */
-    public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
-    public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
+    public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. The same motor also feeds: it is chained to the old feeding rollers.
+
+    /* ===================== RGB LIGHT ===================== */
+    public static final double RGB_INTERVAL_SEC = 3.0;   // seconds each color stays on
+
+    public static final double RGB_RED   = 0.277;        // shown while gamepad 2 X is held
+    public static final double RGB_GREEN = 0.500;        // shown when the robot is full
+
+    /* ===================== BALL COLOR SENSORS (full = both see yellow) ===================== */
+    public static final String TOP_COLOR_NAME    = "topcolor";     // REV Color Sensor V3, I2C port 0
+    public static final String BOTTOM_COLOR_NAME = "bottomcolor";  // I2C port 1
+    // Starting guesses: tune them with the hue / sat / light numbers on the Driver Hub, with and without a ball.
+    public static final double TOP_YELLOW_MIN_HUE    = 60;
+    public static final double TOP_YELLOW_MAX_HUE    = 100;
+    public static final double BOTTOM_YELLOW_MIN_HUE = 40;
+    public static final double BOTTOM_YELLOW_MAX_HUE = 85;
+    public static final double YELLOW_MIN_SAT        = 0.45;  // 0 to 1; white and gray things are low
+    public static final double YELLOW_MIN_LIGHT      = 0.005; // strongest of red/green/blue; below this nothing is there
+    public static final float  COLOR_GAIN            = 4;
+    public static final double FULL_CONFIRM_SEC      = 0.3;   // both must see yellow this long
+
+    /* ===================== BLOCKER (blockerservo, gamepad 2 right trigger) ===================== */
+    public static final double BLOCKER_OPEN_POS   = 0.0;   // while shooting: balls can pass
+    public static final double BLOCKER_CLOSED_POS = 0.5;   // centered, blocking the balls (INIT and whenever not shooting)
 
     /* ===================== BACKSPIN RAMP (turretServo, gamepad 2 bumpers) ===================== */
     public static final double BACKSPIN_START_POS = 0.5;   // TODO measure: where it jumps on the FIRST bumper press (it is not commanded at INIT)

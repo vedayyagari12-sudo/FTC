@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
@@ -12,6 +13,7 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import com.pedropathing.paths.interpolator.PiecewiseInterpolator;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -48,13 +50,15 @@ import java.util.List;
  *
  * What it does differently from the older autos: every step has a time limit, so a blocked robot moves on instead of
  * waiting forever; each drive starts from where the robot really is; a shot waits for the robot to stop and for the
- * flywheel to reach speed; shooting runs the feeder AND the intake (like the TeleOp trigger); the flower ramp uses
+ * flywheel to reach speed; shooting opens the blocker AND runs the intake (like the TeleOp trigger); the flower ramp uses
  * EXPIR_RAMP_DOWN_POS / EXPIR_RAMP_UP_POS (RobotConfig) and starts lowering on the way to the flower.
  */
 public abstract class ExpirAuto extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     /* ---------------- NUMBERS TO TUNE (all the "(expir)" autos share them) ---------------- */
-    // Feeder + intake run this long per shot. 2026-12-13 flywheel log: 3 balls reached the wheel 1.2, 3.3 and 4.0 s after
+    // The blocker is open and the intake runs this long per shot. 2026-12-13 flywheel log: 3 balls reached the wheel 1.2, 3.3 and 4.0 s after
     // feeding started. Raise it if balls are left in the robot, lower it to save time.
     public static final double SHOOT_MS  = 3500;
     public static final double INTAKE_MS = 2000;   // intake time at a flower after reaching in
@@ -78,7 +82,8 @@ public abstract class ExpirAuto extends OpMode {
     private Follower follower;
     private DcMotorEx flywheel;
     private FlywheelPIDF flywheelPID; // tuned PIDF, same controller as the TeleOps
-    private DcMotor intakeMotor, feedingMotor;
+    private DcMotor intakeMotor;
+    private Servo blockerServo;
     private FlowerRamp ramp;
     private boolean flywheelOn;
     private double targetRpm;
@@ -245,7 +250,7 @@ public abstract class ExpirAuto extends OpMode {
             if (!feeding) {
                 boolean ready = settled() && Math.abs(flywheelPID.rpm() - targetRpm) < FLYWHEEL_RPM_TOLERANCE;
                 if (!ready && stepTimer.milliseconds() < SETTLE_TIMEOUT_MS) return false;
-                feedingMotor.setPower(FEED_POWER); // feeder + intake together, like the TeleOp right trigger
+                blockerServo.setPosition(BLOCKER_OPEN_POS); // blocker open + intake on, like the TeleOp right trigger
                 intakeMotor.setPower(INTAKE_MOTOR_POWER);
                 feedTimer.reset();
                 feeding = true;
@@ -255,7 +260,7 @@ public abstract class ExpirAuto extends OpMode {
 
         @Override
         void end() {
-            feedingMotor.setPower(0);
+            blockerServo.setPosition(BLOCKER_CLOSED_POS);
             intakeMotor.setPower(0);
             flywheelOn = false;
         }
@@ -401,7 +406,7 @@ public abstract class ExpirAuto extends OpMode {
 
     private void allOff() {
         flywheelOn = false;
-        feedingMotor.setPower(0);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
         intakeMotor.setPower(0);
         ramp.raise();
     }
@@ -416,6 +421,7 @@ public abstract class ExpirAuto extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         follower = Constants.create(hardwareMap);
 
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
@@ -428,10 +434,8 @@ public abstract class ExpirAuto extends OpMode {
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setPower(0);
-        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
-        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
         ramp = new FlowerRamp(hardwareMap, EXPIR_RAMP_DOWN_POS, EXPIR_RAMP_UP_POS); // nothing moves during INIT; the first update() sends it up
 
         route();
@@ -455,7 +459,13 @@ public abstract class ExpirAuto extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         follower.update();
         flywheel.setPower(flywheelPID.pidf(flywheelOn ? targetRpm : 0)); // every loop
         ramp.update(); // every loop
@@ -500,6 +510,6 @@ public abstract class ExpirAuto extends OpMode {
         }
         if (flywheel != null) flywheel.setPower(0);
         if (intakeMotor != null) intakeMotor.setPower(0);
-        if (feedingMotor != null) feedingMotor.setPower(0);
+        if (blockerServo != null) blockerServo.setPosition(BLOCKER_CLOSED_POS);
     }
 }

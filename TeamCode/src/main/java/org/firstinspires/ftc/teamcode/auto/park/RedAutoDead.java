@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.park;
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import static com.pedropathing.api.Paths.line;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -21,6 +22,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 @Autonomous(name = "Red Auto Dead", group = "Auto")
 public class RedAutoDead extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     static final double FORWARD_IN = 46.0;
 
     // Any pose works because only the move matters; heading 0 = facing +x, so +x is straight ahead.
@@ -32,6 +35,7 @@ public class RedAutoDead extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         follower = Constants.create(hardwareMap);
         follower.setPose(START);
         path = line(START, END).constant(0);
@@ -48,7 +52,13 @@ public class RedAutoDead extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         follower.update(); // after the path ends, the follower holds the end point (the robot stays stopped there)
         telemetry.addData("Driven", "%.1f of %.0f in", follower.pose().x() - START.x(), FORWARD_IN);
         telemetry.addData("Status", follower.atParametricEnd() ? "done, stopped" : "driving");

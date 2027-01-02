@@ -2,9 +2,11 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.Range;
 import com.qualcomm.robotcore.util.ReadWriteFile;
@@ -45,6 +47,8 @@ import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 @TeleOp(name = "Flywheel Tuner Data", group = "Test")
 public class FlywheelTunerData extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     static final double SPINUP_SECONDS = 6.0;     // test 1 length (tau was 0.26 s on the 72 mm wheel). Raise it if telemetry says RPM was still climbing.
     static final double PID_SECONDS = 10.0;       // test 3 length
     static final double LAMBDA = 0.1;             // wanted recovery time in seconds for the suggested gains
@@ -65,7 +69,7 @@ public class FlywheelTunerData extends OpMode {
 
     DcMotorEx flywheel;
     DcMotor intakeMotor;
-    DcMotor feedingMotor;
+    Servo blockerServo;
     FlywheelPIDF flywheelPIDF;
 
     State state = State.IDLE;
@@ -89,6 +93,7 @@ public class FlywheelTunerData extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -102,17 +107,21 @@ public class FlywheelTunerData extends OpMode {
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setPower(0);
 
-        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
-        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
 
         telemetry.addLine("Flywheel Tuner Data ready. Unload all balls, then press START and A.");
         telemetry.update();
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         double now = getRuntime();
         double rpm = flywheelPIDF.rpm();
         double volts = flywheelPIDF.volts();
@@ -236,7 +245,7 @@ public class FlywheelTunerData extends OpMode {
         powerOut = state == State.SPINUP ? 1.0 : spinning ? shotPower : state == State.PIDCHECK ? pidPower : 0;
         flywheel.setPower(powerOut);
         boolean feeding = (state == State.FEEDING || state == State.PIDCHECK) && trigger;
-        feedingMotor.setPower(feeding ? FEED_POWER : 0);
+        blockerServo.setPosition(feeding ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
         intakeMotor.setPower(feeding ? INTAKE_MOTOR_POWER : 0);
 
         /* -------- TEST 3 NUMBERS (start over when the speed or a gain changes) -------- */
@@ -365,6 +374,6 @@ public class FlywheelTunerData extends OpMode {
         if (log.indexOf("\n") != log.length() - 1) writeLog(); // anything beyond the header
         if (flywheel != null) flywheel.setPower(0);
         if (intakeMotor != null) intakeMotor.setPower(0);
-        if (feedingMotor != null) feedingMotor.setPower(0);
+        if (blockerServo != null) blockerServo.setPosition(BLOCKER_CLOSED_POS);
     }
 }

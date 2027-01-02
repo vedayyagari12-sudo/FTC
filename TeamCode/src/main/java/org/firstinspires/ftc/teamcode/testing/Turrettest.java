@@ -2,9 +2,11 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 /**
@@ -21,7 +23,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
  *   LEFT  BUMPER    : hold = turret turns left  at TURRET_POWER
  *   RIGHT BUMPER    : hold = turret turns right at TURRET_POWER   (let go = stop)
  *   B               : intake ON / OFF
- *   RIGHT TRIGGER   : hold all the way down = feeding motor + intake
+ *   RIGHT TRIGGER   : hold all the way down = blocker opens + intake
  *
  * HOW TO READ IT
  *   Flywheel: power is fixed, so if it still bursts / stutters here, it is HARDWARE (motor, wiring, encoder loading
@@ -32,13 +34,15 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 @TeleOp(name = "Turret Test", group = "Test")
 public class Turrettest extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     static final double TURRET_POWER = 0.3;                // turret speed while a bumper is held
     static final double TRIGGER_THRESHOLD = 0.9;
 
     DcMotorEx flywheel;
     DcMotorEx turretMotor;
     DcMotor intakeMotor;
-    DcMotor feedingMotor;
+    Servo blockerServo;
 
     double flywheelPower = 0.5;
     boolean flywheelOn = false, aReady = true, bReady = true, dpadReady = true, intakeOn = false;
@@ -47,6 +51,7 @@ public class Turrettest extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         flywheel = hardwareMap.get(DcMotorEx.class, FLYWHEEL_NAME);
         flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);   // plain power, the hub does no speed control
@@ -66,17 +71,21 @@ public class Turrettest extends OpMode {
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intakeMotor.setPower(0);
 
-        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
-        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
 
         telemetry.addLine("Simplified Turret Test ready. GP2: A flywheel, D-pad power, Y full power, X reset max, bumpers turret, B intake, RT feed.");
         telemetry.update();
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         /* FLYWHEEL: fixed power only */
         if (!gamepad2.a) aReady = true;
         if (gamepad2.a && aReady) { flywheelOn = !flywheelOn; aReady = false; maxRpm = 0; minRpm = 1e9; }
@@ -106,7 +115,7 @@ public class Turrettest extends OpMode {
         if (!gamepad2.b) bReady = true;
         if (gamepad2.b && bReady) { intakeOn = !intakeOn; bReady = false; }
         boolean feeding = gamepad2.right_trigger > TRIGGER_THRESHOLD;
-        feedingMotor.setPower(feeding ? FEED_POWER : 0);
+        blockerServo.setPosition(feeding ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
         intakeMotor.setPower((intakeOn || feeding) ? INTAKE_MOTOR_POWER : 0);
 
         /* TELEMETRY */
@@ -129,6 +138,6 @@ public class Turrettest extends OpMode {
         flywheel.setPower(0);
         turretMotor.setPower(0);
         intakeMotor.setPower(0);
-        feedingMotor.setPower(0);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
     }
 }

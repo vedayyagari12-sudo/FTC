@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.BallSensors;
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -32,8 +34,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   Gamepad 2 D-pad right/left: flywheel speed +1% / -1%
  *   Gamepad 2 Y             : set the flywheel speed from the shot table for the current distance to the CELL
  *   Gamepad 2 B             : intake ON / OFF (toggle)
- *   Gamepad 2 RIGHT TRIGGER : hold ALL the way down = feeding motor + intake on (shoot)
- *   Gamepad 2 X             : hold = run the intake and feeding motor BACKWARDS (clear a jam; wins over shooting)
+ *   Gamepad 2 RIGHT TRIGGER : hold ALL the way down = blocker opens + intake on (shoot), let go = blocker closes
+ *   Gamepad 2 X             : hold = run the intake BACKWARDS (clear a jam; wins over shooting)
  *   Gamepad 2 LEFT TRIGGER  : hold = lower the flower ramp to the floor, let go = raise it (see FlowerRamp.java)
  *   Gamepad 2 RIGHT BUMPER  : hold = move the shooting backspin ramp UP (turretServo, slowly)
  *   Gamepad 2 LEFT BUMPER   : hold = move the shooting backspin ramp DOWN
@@ -47,6 +49,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 @TeleOp(name = "Red TeleOp")
 public class RedTeleOp extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds; green = full, red = X held
+    private BallSensors balls;   // top and bottom color sensors
+
     // Same steps and start as Turret Test, but starting at 75% = 1875 RPM, the same as the autos.
     static final int START_PERCENT = 75;
     static final int SMALL_STEP_PERCENT = 1;
@@ -56,7 +61,7 @@ public class RedTeleOp extends OpMode {
     /* ---------------- HARDWARE ---------------- */
     DcMotor IntakeMotor; // drive wheels are driven by Pedro 3's Follower (see loop())
     DcMotorEx flywheel;
-    DcMotor feedingMotor;
+    Servo blockerServo;                 // closed until the right trigger is held
     FlowerRamp ramp;
     DcMotorEx turretMotor;              // spins the turret; encoder zero = turret facing the start
     final TurretGuard guard = new TurretGuard();
@@ -80,6 +85,8 @@ public class RedTeleOp extends OpMode {
     /* ---------------- INIT ---------------- */
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
+        balls = new BallSensors(hardwareMap);
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         IntakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -94,10 +101,8 @@ public class RedTeleOp extends OpMode {
         flywheel.setPower(0);
         flywheelPID = new FlywheelPIDF(flywheel, hardwareMap.voltageSensor.iterator().next());
 
-        feedingMotor = hardwareMap.dcMotor.get(FEEDING_MOTOR_NAME);
-        feedingMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        feedingMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        feedingMotor.setPower(0);
+        blockerServo = hardwareMap.get(Servo.class, BLOCKER_SERVO_NAME);
+        blockerServo.setPosition(BLOCKER_CLOSED_POS);
 
         turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR_NAME);
         turretMotor.setDirection(TURRET_DIRECTION < 0 ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
@@ -125,7 +130,13 @@ public class RedTeleOp extends OpMode {
 
     /* ---------------- LOOP ---------------- */
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
 
         /* -------- MECANUM DRIVE (gamepad1) -------- */
         double y  = -gamepad1.left_stick_y;
@@ -191,11 +202,17 @@ public class RedTeleOp extends OpMode {
             intakeOn = !intakeOn;
             intakeToggleReady = false;
         }
-        // Same as Turret Test: trigger all the way down runs the feeding motor AND the intake.
+        // Same as Turret Test: trigger all the way down opens the blocker AND runs the intake.
         boolean feeding = gamepad2.right_trigger > TRIGGER_THRESHOLD;
         boolean reverse = gamepad2.x; // unjam: everything backwards while held
-        feedingMotor.setPower(reverse ? -FEED_POWER : feeding ? FEED_POWER : 0);
-        if (reverse) runIntakeReverse(); else if (intakeOn || feeding) runIntake(); else stopIntake();
+        blockerServo.setPosition(feeding && !reverse ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
+        balls.update();
+        boolean full = balls.isFull();
+        // Full stops the intake even if B turned it on. The trigger still runs it, because the same motor feeds shots.
+        boolean intaking = !reverse && (feeding || (intakeOn && !full));
+        if (reverse) runIntakeReverse(); else if (intaking) runIntake(); else stopIntake();
+        if (reverse) rgbLight.hold(RGB_RED); else if (full) rgbLight.hold(RGB_GREEN); else rgbLight.release();
+        rgbLight.update();
 
         /* -------- STOP EVERYTHING (gamepad2 BACK) -------- */
         if (gamepad2.back) {
@@ -212,8 +229,9 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Flywheel", flywheelOn ? "ON" : "OFF");
         telemetry.addData("Flywheel speed", "%d%% = %.0f RPM target, %.0f actual%s", flywheelPercent, targetRpm, currentRpm,
                 atSpeed ? "  AT SPEED" : "");
-        telemetry.addData("Intake", (intakeOn || feeding) ? "ON" : "OFF");
-        telemetry.addData("Feeding motor", feeding ? "ON" : "OFF");
+        telemetry.addData("Intake", reverse ? "REVERSE" : intaking ? "ON" : full && intakeOn ? "OFF (full)" : "OFF");
+        balls.addTelemetry(telemetry);
+        telemetry.addData("Blocker", feeding && !reverse ? "OPEN" : "CLOSED");
         telemetry.addData("Ramp", ramp.status());
         // For checking odometry against a tape measure; the RPM does not use it.
         telemetry.addData("Distance", "%.1f in (flywheel shaft to %s CELL)", aim.distanceIn, aim.targetFar ? "far" : "audience");
@@ -248,7 +266,7 @@ public class RedTeleOp extends OpMode {
     @Override
     public void stop() {
         stopIntake();
-        if (feedingMotor != null) feedingMotor.setPower(0);
+        if (blockerServo != null) blockerServo.setPosition(BLOCKER_CLOSED_POS);
         if (turretMotor != null) turretMotor.setPower(0);
         if (flywheel != null) flywheel.setPower(0);
         if (follower != null) { follower.stop(); follower.update(); } // zeroes the drive motors

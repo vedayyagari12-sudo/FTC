@@ -11,6 +11,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | Motor | 2 | `FrontLeft` | goBILDA 5202/3/4 series |
 | Motor | 3 | `FrontRight` | goBILDA 5202/3/4 series |
 | Servo | 0 | `rampServo2` | Servo |
+| Servo | 1 | `rgbLight` | Servo |
 | I2C bus 2 | 0 | `pinpoint` | goBILDA Pinpoint Odometry Computer |
 
 ## Expansion Hub 2
@@ -18,11 +19,11 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | Kind | Port | Name | Type |
 |---|---|---|---|
 | Motor | 0 | `turretmotor` | goBILDA 5202/3/4 series |
-| Motor | 1 | `feedingmotor` | goBILDA 5202/3/4 series |
 | Motor | 2 | `flywheel` | goBILDA 5202/3/4 series |
 | Motor | 3 | `intakemotor` | goBILDA 5202/3/4 series |
 | Servo | 0 | `rampServo` | Servo |
 | Servo | 1 | `turretServo` | Servo |
+| Servo | 2 | `blockerservo` | Servo |
 
 ## USB
 
@@ -34,7 +35,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 
 - Added `turretmotor` (Expansion motor 0) and `rampServo2` (Control Hub servo 0).
 - `Intakeservo` is gone: the intake is the `intakemotor` alone.
-- `feedingmotor` moved to port 1, `flywheel` to port 2, `intakemotor` to port 3 (names are what the code uses, so ports do not matter to it).
+- The feeding motor was removed: `intakemotor` drives the feeding rollers too, and `blockerservo` holds balls back until you shoot. `flywheel` is on port 2, `intakemotor` to port 3 (names are what the code uses, so ports do not matter to it).
 - `pinpoint` is on I2C bus 2. `imu` does not appear in the photos (nothing uses it).
 - `turretServo` now moves the shooting backspin ramp up and down (Red/Blue TeleOp, gamepad 2 bumpers). The turret turns on `turretmotor`.
 
@@ -46,7 +47,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | `pinpoint` | `pedro/Constants.java` |
 | `flywheel` | the four full autos, `Turrettest`, `RedTeleOp`, `BlueTeleOp`, `FlywheelTunerData` |
 | `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp`, `FlywheelTunerData` |
-| `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
+| `blockerservo` | the full and expir autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
 | `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest` (power control; encoder zeroed at INIT, limits `TURRET_MAX_LEFT_DEG` / `TURRET_MAX_RIGHT_DEG` in `RobotConfig.java`) |
 | `turretServo` | `RedTeleOp`, `BlueTeleOp` (backspin ramp, `BACKSPIN_*` in `RobotConfig.java`) |
 | `rampServo`, `rampServo2` | `FlowerRamp.java` (rampServo2 is reversed so the two turn opposite ways; the TeleOps and autos use it) |
