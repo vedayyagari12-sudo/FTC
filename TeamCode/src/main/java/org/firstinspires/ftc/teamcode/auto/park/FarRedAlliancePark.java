@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto.park;
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 import static com.pedropathing.api.Paths.line;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -20,6 +21,8 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
  */
 @Autonomous(name = "Far Red Dead Auto", group = "Auto")
 public class FarRedAlliancePark extends OpMode {
+
+    private RgbLight rgbLight;   // color changes every 3 seconds
 
     /* ---------------- START POSE ---------------- */
     static final double START_X = FAR_RED_START_X;
@@ -42,6 +45,7 @@ public class FarRedAlliancePark extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         follower = Constants.create(hardwareMap);
         TurretMotor.initAndZero(hardwareMap); // the turret must face straight ahead now; it brakes and does not move
 
@@ -73,7 +77,13 @@ public class FarRedAlliancePark extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         follower.update();
 
         if (!started && System.currentTimeMillis() - startTimeMs >= START_DELAY_MS) {

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -34,6 +35,8 @@ import java.util.List;
 @TeleOp(name = "AprilTag Testing Red")
 public class AprilTagTestingRed extends OpMode {
 
+    private RgbLight rgbLight;   // color changes every 3 seconds
+
     // The two CELLs on this alliance's HIVE. AprilTagTestingBlue overrides these two.
     List<String> hiveClusters() { return Arrays.asList("RED SCORING", "RED AUDIENCE"); }
     String allianceName() { return "Red"; }
@@ -53,6 +56,7 @@ public class AprilTagTestingRed extends OpMode {
 
     @Override
     public void init() {
+        rgbLight = new RgbLight(hardwareMap);
         tags = new HiveTags(hardwareMap);
 
         turretMotor = TurretMotor.initKeepZero(hardwareMap); // keeps the zero, so the match TeleOps' limits stay right
@@ -65,7 +69,13 @@ public class AprilTagTestingRed extends OpMode {
     }
 
     @Override
+    public void init_loop() {
+        rgbLight.update();
+    }
+
+    @Override
     public void loop() {
+        rgbLight.update();
         /* -------- DRIVE (gamepad1), same as Red TeleOp -------- */
         follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x * TURN_SCALE);
         follower.update();
