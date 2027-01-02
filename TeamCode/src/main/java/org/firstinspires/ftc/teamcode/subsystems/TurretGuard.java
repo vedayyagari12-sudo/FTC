@@ -31,7 +31,12 @@ public class TurretGuard {
     private int ticksAtPowerStart = 0;
     private double poweredSince = -1;    // time when power started without the ticks changing, -1 = not powered
     private boolean pushing = false;     // getting CHECK_POWER or more since then
-    private double pushed = 0;           // power x seconds of that push
+    // Power x seconds of pushing without the ticks changing. Short stops do not clear it: with a dead encoder the tags keep telling
+    // auto-aim "on target" (0 power), and restarting the count each time let the turret turn up to 70 deg before the stop.
+    private double pushed = 0;
+    private int pushTicks = 0;
+    private double lastPush = Double.NEGATIVE_INFINITY;
+    static final double FORGET_PUSH_SECONDS = 1;
     private double lastNow = 0;
 
     /** The power that is safe to send. now = getRuntime(). Call once per loop. */
@@ -41,6 +46,10 @@ public class TurretGuard {
         double toLimit = power > 0 ? MAX_RIGHT_DEG - turretDeg : turretDeg + MAX_LEFT_DEG;
         double top = CHECK_POWER + SLOW_DOWN_PER_DEG * Math.max(0, toLimit - SLOW_ZONE_DEG);
         if (Math.abs(power) > top) power = Math.signum(power) * top;
+        if (now - lastPush > FORGET_PUSH_SECONDS || Math.abs(ticks - pushTicks) > 1) { // 1 = flicker
+            pushed = 0;
+            pushTicks = ticks;
+        }
         if (power == 0) {
             poweredSince = -1;
             pushing = false;
@@ -55,8 +64,9 @@ public class TurretGuard {
                 power = Math.signum(power) * CHECK_POWER;
             }
             if (Math.abs(power) >= CHECK_POWER) {
-                pushed = pushing ? pushed + Math.abs(power) * (now - lastNow) : 0;
+                if (pushing) pushed += Math.abs(power) * (now - lastNow);
                 pushing = true;
+                lastPush = now;
                 if (pushed > CHECK_POWER * NO_COUNT_SECONDS) encoderDead = true;
             }
         }
@@ -81,6 +91,19 @@ public class TurretGuard {
         check(g.limit(-0.1, 0, 0, 0.3) == -CHECK_POWER && g.limit(-0.1, 0, 1, 0.7) == -CHECK_POWER && g.limit(-0.1, 0, 0, 0.9) == 0 && g.encoderDead, "dead encoder at low power stops");
         g = new TurretGuard();
         check(g.limit(0.45, 0, 0, 0) == 0.45 && g.limit(0.45, 0, 0, 0.1) == 0.45 && g.limit(0.45, 0, 0, 0.25) == 0 && g.encoderDead, "dead encoder stops sooner at more power");
+        g = new TurretGuard();
+        double t = 0;
+        for (; t < 5 && !g.encoderDead; t += 0.02) g.limit(t % 0.3 < 0.1 ? 0.2 : 0, 0, 0, t);
+        check(g.encoderDead && t < 2.5, "dead encoder stops with short pushes too");
+        g = new TurretGuard();
+        for (t = 0; t < 20; t += 0.02) g.limit(t % 0.3 < 0.1 ? 0.2 : 0, 0, (int) (t / 0.3) * 6, t);
+        check(!g.encoderDead, "short pushes that move the ticks are fine");
+        g = new TurretGuard();
+        for (t = 0; t < 20; t += 0.02) g.limit(t % 0.3 < 0.1 ? 0.2 : 0, 0, (int) (t / 0.3) % 2 * 3, t);
+        check(!g.encoderDead, "tiny corrections back and forth are fine");
+        g = new TurretGuard();
+        for (t = 0; t < 5 && !g.encoderDead; t += 0.02) g.limit(t % 0.3 < 0.1 ? 0.2 : 0, 0, (int) (t / 0.02) % 2, t);
+        check(g.encoderDead, "an encoder flickering between 0 and 1 is dead");
         g = new TurretGuard();
         check(g.limit(0.45, MAX_RIGHT_DEG - 10, 0, 0) == CHECK_POWER && g.limit(-0.45, MAX_RIGHT_DEG - 10, 90, 0.1) == -0.45, "slow toward a limit, fast away from it");
         g = new TurretGuard();

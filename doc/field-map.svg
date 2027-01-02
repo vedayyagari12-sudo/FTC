@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1090" width="1560" height="1090" font-family="Helvetica, Arial, sans-serif">
+<title>BIOBUZZ field map in inches, with the start corner, parking, flowers and hives</title>
+<rect x="0.0" y="0.0" width="1560.0" height="1090.0" fill="#ffffff" stroke="none" stroke-width="1" fill-opacity="1"/>
+<rect x="118.0" y="92.0" width="864.0" height="864.0" fill="#f4f4f1" stroke="none" stroke-width="1" fill-opacity="1"/>
+<text x="118.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">0</text>
+<text x="106.0" y="961.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">0</text>
+<line x1="262.0" y1="956.0" x2="262.0" y2="92.0" stroke="#d9d9d4" stroke-width="1"/>
+<line x1="118.0" y1="812.0" x2="982.0" y2="812.0" stroke="#d9d9d4" stroke-width="1"/>
+<text x="262.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">24</text>
+<text x="106.0" y="817.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">24</text>
+<line x1="406.0" y1="956.0" x2="406.0" y2="92.0" stroke="#d9d9d4" stroke-width="1"/>
+<line x1="118.0" y1="668.0" x2="982.0" y2="668.0" stroke="#d9d9d4" stroke-width="1"/>
+<text x="406.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">48</text>
+<text x="106.0" y="673.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">48</text>
+<line x1="550.0" y1="956.0" x2="550.0" y2="92.0" stroke="#d9d9d4" stroke-width="1"/>
+<line x1="118.0" y1="524.0" x2="982.0" y2="524.0" stroke="#d9d9d4" stroke-width="1"/>
+<text x="550.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">72</text>
+<text x="106.0" y="529.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">72</text>
+<line x1="694.0" y1="956.0" x2="694.0" y2="92.0" stroke="#d9d9d4" stroke-width="1"/>
+<line x1="118.0" y1="380.0" x2="982.0" y2="380.0" stroke="#d9d9d4" stroke-width="1"/>
+<text x="694.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">96</text>
+<text x="106.0" y="385.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">96</text>
+<line x1="838.0" y1="956.0" x2="838.0" y2="92.0" stroke="#d9d9d4" stroke-width="1"/>
+<line x1="118.0" y1="236.0" x2="982.0" y2="236.0" stroke="#d9d9d4" stroke-width="1"/>
+<text x="838.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">120</text>
+<text x="106.0" y="241.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">120</text>
+<text x="982.0" y="980.0" font-size="15" fill="#5d5d5d" text-anchor="middle" font-weight="400">144</text>
+<text x="106.0" y="97.0" font-size="15" fill="#5d5d5d" text-anchor="end" font-weight="400">144</text>
+<text x="118.0" y="44.0" font-size="26" fill="#1c1c1c" text-anchor="start" font-weight="700">BIOBUZZ field map</text>
+<text x="362.0" y="44.0" font-size="16" fill="#5d5d5d" text-anchor="start" font-weight="400">inches, seen from above. Robot positions are its center.</text>
+<text x="550.0" y="78.0" font-size="16" fill="#1c1c1c" text-anchor="middle" font-weight="700">FAR WALL (y = 144)</text>
+<text x="550.0" y="1008.0" font-size="16" fill="#1c1c1c" text-anchor="middle" font-weight="700">AUDIENCE WALL (y = 0)</text>
+<text x="56.0" y="524.0" font-size="16" fill="#b3261e" text-anchor="middle" font-weight="700" transform="rotate(-90 56.0 524.0)">RED WALL (x = 0), red drivers stand here</text>
+<text x="1016.0" y="524.0" font-size="16" fill="#1d4fa3" text-anchor="middle" font-weight="700" transform="rotate(90 1016.0 524.0)">BLUE WALL (x = 144), blue drivers stand here</text>
+<rect x="118.0" y="237.2" width="66.0" height="140.4" fill="#b3261e" stroke="#b3261e" stroke-width="1.5" fill-opacity="0.18"/>
+<rect x="916.0" y="669.8" width="66.0" height="140.4" fill="#1d4fa3" stroke="#1d4fa3" stroke-width="1.5" fill-opacity="0.18"/>
+<line x1="118.0" y1="524.0" x2="982.0" y2="524.0" stroke="#1c1c1c" stroke-width="2" stroke-dasharray="10 7"/>
+<text x="148.0" y="514.0" font-size="16" fill="#1c1c1c" text-anchor="start" font-weight="700">halfway line, y = 72</text>
+<text x="148.0" y="546.0" font-size="15" fill="#5d5d5d" text-anchor="start" font-weight="400">cross it and the turret</text>
+<text x="148.0" y="565.0" font-size="15" fill="#5d5d5d" text-anchor="start" font-weight="400">goes to the other CELL</text>
+<rect x="443.5" y="425.0" width="60.0" height="198.0" fill="#b3261e" stroke="none" stroke-width="0" fill-opacity="0.16"/>
+<rect x="415.9" y="587.0" width="115.2" height="72.0" fill="#ffffff" stroke="#b3261e" stroke-width="2.5" fill-opacity="1"/>
+<text x="473.5" y="620.0" font-size="16" fill="#b3261e" text-anchor="middle" font-weight="700">red CELL</text>
+<text x="473.5" y="640.0" font-size="15" fill="#1c1c1c" text-anchor="middle" font-weight="400">(59.25, 55.5)</text>
+<rect x="415.9" y="389.0" width="115.2" height="72.0" fill="#ffffff" stroke="#b3261e" stroke-width="2.5" fill-opacity="1"/>
+<text x="473.5" y="422.0" font-size="16" fill="#b3261e" text-anchor="middle" font-weight="700">red CELL</text>
+<text x="473.5" y="442.0" font-size="15" fill="#1c1c1c" text-anchor="middle" font-weight="400">(59.25, 88.5)</text>
+<text x="473.5" y="515.0" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="700">red</text>
+<text x="473.5" y="545.0" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="700">HIVE</text>
+<rect x="596.5" y="425.0" width="60.0" height="198.0" fill="#1d4fa3" stroke="none" stroke-width="0" fill-opacity="0.16"/>
+<rect x="568.9" y="587.0" width="115.2" height="72.0" fill="#ffffff" stroke="#1d4fa3" stroke-width="2.5" fill-opacity="1"/>
+<text x="626.5" y="620.0" font-size="16" fill="#1d4fa3" text-anchor="middle" font-weight="700">blue CELL</text>
+<text x="626.5" y="640.0" font-size="15" fill="#1c1c1c" text-anchor="middle" font-weight="400">(84.75, 55.5)</text>
+<rect x="568.9" y="389.0" width="115.2" height="72.0" fill="#ffffff" stroke="#1d4fa3" stroke-width="2.5" fill-opacity="1"/>
+<text x="626.5" y="422.0" font-size="16" fill="#1d4fa3" text-anchor="middle" font-weight="700">blue CELL</text>
+<text x="626.5" y="442.0" font-size="15" fill="#1c1c1c" text-anchor="middle" font-weight="400">(84.75, 88.5)</text>
+<text x="626.5" y="515.0" font-size="15" fill="#1d4fa3" text-anchor="middle" font-weight="700">blue</text>
+<text x="626.5" y="545.0" font-size="15" fill="#1d4fa3" text-anchor="middle" font-weight="700">HIVE</text>
+<circle cx="412.5" cy="110.8" r="6" fill="#f0a81e"/>
+<circle cx="406.0" cy="114.5" r="6" fill="#f0a81e"/>
+<circle cx="399.5" cy="110.8" r="6" fill="#f0a81e"/>
+<circle cx="399.5" cy="103.2" r="6" fill="#f0a81e"/>
+<circle cx="406.0" cy="99.5" r="6" fill="#f0a81e"/>
+<circle cx="412.5" cy="103.2" r="6" fill="#f0a81e"/>
+<circle cx="406.0" cy="107.0" r="5.5" fill="#5b3a00"/>
+<text x="426.0" y="111.0" font-size="15" fill="#1c1c1c" text-anchor="start" font-weight="700">FLOWER (48, 141.5)</text>
+<circle cx="973.5" cy="383.8" r="6" fill="#f0a81e"/>
+<circle cx="967.0" cy="387.5" r="6" fill="#f0a81e"/>
+<circle cx="960.5" cy="383.8" r="6" fill="#f0a81e"/>
+<circle cx="960.5" cy="376.2" r="6" fill="#f0a81e"/>
+<circle cx="967.0" cy="372.5" r="6" fill="#f0a81e"/>
+<circle cx="973.5" cy="376.2" r="6" fill="#f0a81e"/>
+<circle cx="967.0" cy="380.0" r="5.5" fill="#5b3a00"/>
+<text x="947.0" y="385.0" font-size="15" fill="#1c1c1c" text-anchor="end" font-weight="700">FLOWER (141.5, 96)</text>
+<circle cx="700.5" cy="944.8" r="6" fill="#f0a81e"/>
+<circle cx="694.0" cy="948.5" r="6" fill="#f0a81e"/>
+<circle cx="687.5" cy="944.8" r="6" fill="#f0a81e"/>
+<circle cx="687.5" cy="937.2" r="6" fill="#f0a81e"/>
+<circle cx="694.0" cy="933.5" r="6" fill="#f0a81e"/>
+<circle cx="700.5" cy="937.2" r="6" fill="#f0a81e"/>
+<circle cx="694.0" cy="941.0" r="5.5" fill="#5b3a00"/>
+<text x="674.0" y="945.0" font-size="15" fill="#1c1c1c" text-anchor="end" font-weight="700">FLOWER (96, 2.5)</text>
+<circle cx="139.5" cy="671.8" r="6" fill="#f0a81e"/>
+<circle cx="133.0" cy="675.5" r="6" fill="#f0a81e"/>
+<circle cx="126.5" cy="671.8" r="6" fill="#f0a81e"/>
+<circle cx="126.5" cy="664.2" r="6" fill="#f0a81e"/>
+<circle cx="133.0" cy="660.5" r="6" fill="#f0a81e"/>
+<circle cx="139.5" cy="664.2" r="6" fill="#f0a81e"/>
+<circle cx="133.0" cy="668.0" r="5.5" fill="#5b3a00"/>
+<text x="153.0" y="673.0" font-size="15" fill="#1c1c1c" text-anchor="start" font-weight="700">FLOWER (2.5, 48)</text>
+<rect x="118.0" y="92.0" width="108.0" height="87.0" fill="#ffffff" stroke="#b3261e" stroke-width="2.5" fill-opacity="1"/>
+<rect x="219.0" y="92.0" width="7.0" height="87.0" fill="#b3261e" stroke="none" stroke-width="1" fill-opacity="1"/>
+<line x1="154.7" y1="135.5" x2="204.4" y2="135.5" stroke="#b3261e" stroke-width="3"/>
+<polygon points="210.9,135.5 201.1,129.0 201.1,142.0" fill="#b3261e"/>
+<circle cx="139.0" cy="135.5" r="4.0" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+<rect x="118.0" y="264.5" width="108.0" height="87.0" fill="#ffffff" stroke="#b3261e" stroke-width="2.5" fill-opacity="0.6" stroke-dasharray="7 5"/>
+<line x1="139.0" y1="135.5" x2="413.6" y2="373.2" stroke="#b3261e" stroke-width="2" stroke-dasharray="3 5"/>
+<circle cx="139.0" cy="135.5" r="4" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+<text x="238.0" y="141.5" font-size="17" fill="#b3261e" text-anchor="start" font-weight="700">RED START (9, 136.75)</text>
+<text x="238.0" y="161.5" font-size="15" fill="#1c1c1c" text-anchor="start" font-weight="400">heading 0</text>
+<text x="126.0" y="399.6" font-size="17" fill="#b3261e" text-anchor="start" font-weight="700">RED END, parked (9, 108)</text>
+<text x="340.3" y="287.6" font-size="15" fill="#b3261e" text-anchor="start" font-weight="400">74 in, 41 deg to the right</text>
+<rect x="874.0" y="869.0" width="108.0" height="87.0" fill="#ffffff" stroke="#1d4fa3" stroke-width="2.5" fill-opacity="1"/>
+<rect x="874.0" y="869.0" width="7.0" height="87.0" fill="#1d4fa3" stroke="none" stroke-width="1" fill-opacity="1"/>
+<line x1="945.3" y1="912.5" x2="895.6" y2="912.5" stroke="#1d4fa3" stroke-width="3"/>
+<polygon points="889.1,912.5 898.9,906.0 898.9,919.0" fill="#1d4fa3"/>
+<circle cx="961.0" cy="912.5" r="4.0" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+<rect x="874.0" y="696.5" width="108.0" height="87.0" fill="#ffffff" stroke="#1d4fa3" stroke-width="2.5" fill-opacity="0.6" stroke-dasharray="7 5"/>
+<line x1="961.0" y1="912.5" x2="686.4" y2="674.8" stroke="#1d4fa3" stroke-width="2" stroke-dasharray="3 5"/>
+<circle cx="961.0" cy="912.5" r="4" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+<text x="862.0" y="900.5" font-size="17" fill="#1d4fa3" text-anchor="end" font-weight="700">BLUE START (135, 7.25)</text>
+<text x="862.0" y="920.5" font-size="15" fill="#1c1c1c" text-anchor="end" font-weight="400">heading 180</text>
+<text x="974.0" y="657.8" font-size="17" fill="#1d4fa3" text-anchor="end" font-weight="700">BLUE END, parked (135, 36)</text>
+<text x="759.7" y="770.4" font-size="15" fill="#1d4fa3" text-anchor="end" font-weight="400">74 in, 41 deg to the right</text>
+<rect x="118.0" y="92.0" width="864.0" height="864.0" fill="none" stroke="#1c1c1c" stroke-width="4" fill-opacity="1"/>
+<text x="1078.0" y="86.0" font-size="20" fill="#b3261e" text-anchor="start" font-weight="700">RED: how the robot sits in the corner</text>
+<rect x="1078.0" y="108.0" width="440.0" height="236.0" fill="#f4f4f1" stroke="none" stroke-width="1" fill-opacity="1"/>
+<line x1="1078.0" y1="108.0" x2="1518.0" y2="108.0" stroke="#1c1c1c" stroke-width="8"/>
+<line x1="1078.0" y1="104.0" x2="1078.0" y2="344.0" stroke="#b3261e" stroke-width="8"/>
+<rect x="1082.0" y="112.0" width="172.8" height="139.2" fill="#ffffff" stroke="#b3261e" stroke-width="3" fill-opacity="1"/>
+<rect x="1243.6" y="112.0" width="11.2" height="139.2" fill="#b3261e" stroke="none" stroke-width="1" fill-opacity="1"/>
+<line x1="1140.8" y1="181.6" x2="1217.6" y2="181.6" stroke="#b3261e" stroke-width="4"/>
+<polygon points="1230.6,181.6 1211.1,168.6 1211.1,194.6" fill="#b3261e"/>
+<circle cx="1115.6" cy="181.6" r="7.6" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+<text x="1102.0" y="181.6" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="700" transform="rotate(-90 1102.0 181.6)">BACK</text>
+<text x="1180.4" y="133.0" font-size="15" fill="#b3261e" text-anchor="middle" font-weight="700">LEFT SIDE</text>
+<text x="1268.8" y="167.6" font-size="20" fill="#b3261e" text-anchor="start" font-weight="700">FRONT</text>
+<text x="1268.8" y="191.6" font-size="16" fill="#1c1c1c" text-anchor="start" font-weight="400">points at the</text>
+<text x="1268.8" y="211.6" font-size="16" fill="#1c1c1c" text-anchor="start" font-weight="400">blue wall</text>
+<text x="1168.4" y="277.2" font-size="16" fill="#1c1c1c" text-anchor="middle" font-weight="700">side 18 in</text>
+<text x="1078.0" y="378.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">1. BACK (the 14.5 in side) flat on the red wall.</text>
+<text x="1078.0" y="403.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">2. LEFT side (18 in) flat on the far wall.</text>
+<text x="1078.0" y="428.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">3. Turret straight ahead, then press INIT.</text>
+<text x="1078.0" y="504.0" font-size="20" fill="#1d4fa3" text-anchor="start" font-weight="700">BLUE: how the robot sits in the corner</text>
+<rect x="1078.0" y="526.0" width="440.0" height="236.0" fill="#f4f4f1" stroke="none" stroke-width="1" fill-opacity="1"/>
+<line x1="1078.0" y1="762.0" x2="1518.0" y2="762.0" stroke="#1c1c1c" stroke-width="8"/>
+<line x1="1518.0" y1="526.0" x2="1518.0" y2="766.0" stroke="#1d4fa3" stroke-width="8"/>
+<rect x="1341.2" y="618.8" width="172.8" height="139.2" fill="#ffffff" stroke="#1d4fa3" stroke-width="3" fill-opacity="1"/>
+<rect x="1341.2" y="618.8" width="11.2" height="139.2" fill="#1d4fa3" stroke="none" stroke-width="1" fill-opacity="1"/>
+<line x1="1455.2" y1="688.4" x2="1378.4" y2="688.4" stroke="#1d4fa3" stroke-width="4"/>
+<polygon points="1365.4,688.4 1384.9,675.4 1384.9,701.4" fill="#1d4fa3"/>
+<circle cx="1480.4" cy="688.4" r="7.6" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+<text x="1506.0" y="688.4" font-size="15" fill="#1d4fa3" text-anchor="middle" font-weight="700" transform="rotate(-90 1506.0 688.4)">BACK</text>
+<text x="1415.6" y="747.0" font-size="15" fill="#1d4fa3" text-anchor="middle" font-weight="700">LEFT SIDE</text>
+<text x="1327.2" y="674.4" font-size="20" fill="#1d4fa3" text-anchor="end" font-weight="700">FRONT</text>
+<text x="1327.2" y="698.4" font-size="16" fill="#1c1c1c" text-anchor="end" font-weight="400">points at the</text>
+<text x="1327.2" y="718.4" font-size="16" fill="#1c1c1c" text-anchor="end" font-weight="400">red wall</text>
+<text x="1427.6" y="604.8" font-size="16" fill="#1c1c1c" text-anchor="middle" font-weight="700">side 18 in</text>
+<text x="1078.0" y="796.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">1. BACK (the 14.5 in side) flat on the blue wall.</text>
+<text x="1078.0" y="821.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">2. LEFT side (18 in) flat on the audience wall.</text>
+<text x="1078.0" y="846.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">3. Turret straight ahead, then press INIT.</text>
+<text x="1078.0" y="938.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="700">Same rule for red and blue</text>
+<text x="1078.0" y="962.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">From where your drivers stand: the corner on</text>
+<text x="1078.0" y="986.0" font-size="17" fill="#1c1c1c" text-anchor="start" font-weight="400">their left, robot facing straight away from them.</text>
+<text x="1078.0" y="1022.0" font-size="15" fill="#5d5d5d" text-anchor="start" font-weight="400">White dot: the point the turret turns around.</text>
+<text x="1078.0" y="1044.0" font-size="15" fill="#5d5d5d" text-anchor="start" font-weight="400">Tinted boxes: the parking zones (LOADING ZONE).</text>
+</svg>

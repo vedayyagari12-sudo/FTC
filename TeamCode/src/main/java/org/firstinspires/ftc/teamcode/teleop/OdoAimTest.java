@@ -85,9 +85,14 @@ public class OdoAimTest extends RedTeleOp {
     boolean openKnown = false;  // false = no tags seen yet, openCell is a guess
     boolean hiveToggleReady = true;
 
+    /** The practice point above was measured with the robot starting here, so this test does not start in the corner. */
+    @Override
+    Pose startPose() { return new Pose(72, 12, Math.toRadians(90)); }
+
     @Override
     public void init() {
         super.init();
+        if (!CELLS_MEASURED) rowNote = "CELL position NOT measured here: use a tape-measured distance instead";
         if (tags == null) throw new IllegalStateException("odoAimTest needs the Webcam: " + cameraError); // Red TeleOp opened it
         aimOn = TICKS_MEASURED && CELLS_MEASURED; // starts OFF until the CELL positions are real
         initNote = "odoAimTest: hive " + HIVE_NAMES[hive] + " (gamepad 2 left stick button switches)."
@@ -113,6 +118,11 @@ public class OdoAimTest extends RedTeleOp {
             offOdo.clear();
             tagNote = "hive switched";
             hiveToggleReady = false;
+        }
+        if (gamepad1.x || gamepad1.y) { // pose reset: the offset belonged to the old pose
+            tagOffsetDeg = 0;
+            tagOffsetSet = false;
+            offOdo.clear();
         }
 
         // Turret angle, + = RIGHT. TURRET_DIRECTION makes the encoder count up when the turret turns right.
@@ -140,6 +150,8 @@ public class OdoAimTest extends RedTeleOp {
         double dy = aimY - py;
         double wantedRight = -wrapDeg(Math.toDegrees(Math.atan2(dy, dx)) - Math.toDegrees(h)); // field angles are + = left
         double distanceIn = Math.hypot(dx, dy);
+        aim.distanceIn = distanceIn - TurretAim.SHAFT_AHEAD_IN; // auto shot and the Distance line use this hive, not the official field's
+        aim.targetFar = openCell == 1;
 
         // AprilTag drift offset. The camera is on the turret, so the tags' direction from the robot's front is
         // turretDeg - bearingDeg (bearing is + = left). Only trusted with a working, measured encoder.

@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static org.firstinspires.ftc.teamcode.config.FieldMap.CELL_OFF;
+import static org.firstinspires.ftc.teamcode.config.FieldMap.CELL_Z;
+import static org.firstinspires.ftc.teamcode.config.FieldMap.HIVE_SEP;
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.TURRET_MAX_LEFT_DEG;
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.TURRET_MAX_RIGHT_DEG;
 
@@ -7,7 +10,7 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.TURRET_MAX_RIGHT
  * TurretAim - works out where the turret must point to shoot into the alliance's HIVE, from the robot pose.
  * Pure math (no hardware), so every auto can share it. See doc/CODE_EXPLAINED.md.
  *
- * Frame = Pedro Pathing 3: origin bottom-left, inches, audience wall y = 0, red wall x = 0, blue wall x = 144,
+ * Where the HIVEs are: FieldMap. Frame = Pedro Pathing 3: origin bottom-left, inches, audience wall y = 0, red wall x = 0, blue wall x = 144,
  * heading counter-clockwise from +x (the same numbers the autos already use).
  *
  * Turret limits: TURRET_MAX_LEFT_DEG and TURRET_MAX_RIGHT_DEG in RobotConfig, from straight ahead.
@@ -19,11 +22,6 @@ import static org.firstinspires.ftc.teamcode.config.RobotConfig.TURRET_MAX_RIGHT
 public class TurretAim {
     public static final int RED = -1, BLUE = 1;
 
-    /* ---------------- FIELD (Competition Manual TU06 sec 9) ---------------- */
-    static final double HIVE_SEP = 12.75;  // red HIVE x = 72 - 12.75, blue HIVE x = 72 + 12.75
-    static final double CELL_OFF = 16.5;   // CELL opening center is this far from y = 72 (derived - measure your field)
-    static final double CELL_Z   = 58.3;   // CELL opening center height in inches (derived - measure your field)
-
     /* ---------------- ROBOT (PLACEHOLDERS - measure on the robot) ---------------- */
     // Turret is back (2026-12-12). These were measured for the turret-less robot (pivot = flywheel shaft), so
     // re-measure: PIVOT_* = turret axis from the robot center, SHAFT_AHEAD_IN = flywheel shaft ahead of that axis.
@@ -31,7 +29,7 @@ public class TurretAim {
     public static final double PIVOT_LEFT_IN    = 0;    // assumed centered side to side (negative = right); measure to confirm
     static final double SHOOTER_Z_IN     = 12; // TODO: height the ball leaves the shooter
     // The team measures shot distances from the flywheel shaft, so distanceIn is from the shaft too.
-    static final double SHAFT_AHEAD_IN   = 0;  // TODO: flywheel shaft this far in FRONT of the turret pivot, along the way the shooter points (negative = behind)
+    public static final double SHAFT_AHEAD_IN = 0;  // TODO: flywheel shaft this far in FRONT of the turret pivot, along the way the shooter points (negative = behind)
 
     /* ---------------- TURRET SERVO (standard positional Servo, not continuous; Turrettest uses these too) ---------------- */
     static final double TURRET_CENTER    = 0.5;   // servo position that points the way the robot faces
@@ -56,7 +54,7 @@ public class TurretAim {
         return aim(x, y, headingRad, alliance, y >= 72);
     }
 
-    /** Same, but the caller picks the CELL (RedTeleOp picks it from AprilTags or the D-pad). */
+    /** Same, but the caller picks the CELL (AutoAim does). */
     public static Result aim(double x, double y, double headingRad, int alliance, boolean targetFar) {
         return aim(x, y, headingRad, alliance, targetFar, 0, 0);
     }

@@ -19,11 +19,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * HiveTags - the "Webcam" camera and the BioBuzz HIVE AprilTags. Used by Red/Blue TeleOp, odoAimTest and AprilTag Testing.
+ * HiveTags - the "Webcam" camera and the BioBuzz HIVE AprilTags. Used by Red/Blue TeleOp, their Odo Tests, odoAimTest and AprilTag Testing.
  *
  * Each HIVE CELL has a row of 4 AprilTags (36h11, 3.25 in) on its underside, facing the floor (Competition Manual 9.9):
  *   RED SCORING = 30-33, RED AUDIENCE = 34-37, BLUE AUDIENCE = 38-41, BLUE SCORING = 42-45.
- * Only the OPEN (upward-facing) CELL's tags can be seen from the floor.
+ * The OPEN (raised) CELL's tags face the robots on its own half of the field. From there the lowered CELL's tags can show too, under
+ * the crossbar (worked out from the manual's drawings), so Red/Blue TeleOp only ask for the CELL they aim at.
  *
  * Every tag is read on its own. (The SDK's built-in cluster mode only reports one combined result per CELL.) The aim
  * point is the MIDDLE of the CELL's row: with 2 or more of its tags in view, a line is fitted through their positions

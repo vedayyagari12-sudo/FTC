@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
  * No flywheel, no intake, no ramp. BlueAutoDead does exactly the same; it only gives the blue alliance its own name.
  *
  * The field position is unknown (the move is measured from where the robot starts), so this auto clears the saved
- * auto end pose: TeleOp then starts from its own TELEOP_START pose in RobotConfig, like a practice run.
+ * auto end pose: TeleOp then starts in the corner (FieldMap.start), like a practice run.
  */
 @Autonomous(name = "Red Auto Dead", group = "Auto")
 public class RedAutoDead extends OpMode {
@@ -43,7 +43,7 @@ public class RedAutoDead extends OpMode {
 
     @Override
     public void start() {
-        clearSavedPoses(); // field position unknown: TeleOp uses its TELEOP_START pose
+        clearSavedPoses(); // field position unknown: TeleOp starts in the corner
         follower.setPose(START);
         follower.update();
         follower.follow(path);

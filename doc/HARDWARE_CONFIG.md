@@ -36,7 +36,7 @@ The robot configuration that is active on the Driver Station, copied from the "A
 - `Intakeservo` is gone: the intake is the `intakemotor` alone.
 - `feedingmotor` moved to port 1, `flywheel` to port 2, `intakemotor` to port 3 (names are what the code uses, so ports do not matter to it).
 - `pinpoint` is on I2C bus 2. `imu` does not appear in the photos (nothing uses it).
-- `turretServo` now moves the shooting backspin ramp up and down (Red/Blue TeleOp, gamepad 2 bumpers). The turret turns on `turretmotor`.
+- `turretServo` now moves the shooting backspin ramp up and down (Red/Blue TeleOp, gamepad 2 bumpers). Keep its type as `Servo`: the TeleOps stop with an error at INIT if it is set to a continuous servo. The turret turns on `turretmotor`.
 
 ## Who uses what
 
@@ -48,9 +48,9 @@ The robot configuration that is active on the Driver Station, copied from the "A
 | `intakemotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp`, `FlywheelTunerData` |
 | `feedingmotor` | the four full autos, `Turrettest`, `RedTeleOp`, `IntakeTeleOp` (right trigger), `FlywheelTunerData` |
 | `turretmotor` | `RedTeleOp`, `BlueTeleOp`, `IntakeTeleOp`, `Turrettest`, AprilTag Testing and every auto (power control; the autos zero the encoder at INIT, see `TurretMotor.java`, limits `TURRET_MAX_LEFT_DEG` / `TURRET_MAX_RIGHT_DEG` in `RobotConfig.java`) |
-| `turretServo` | `RedTeleOp`, `BlueTeleOp` (backspin ramp, `BACKSPIN_*` in `RobotConfig.java`) |
+| `turretServo` | `RedTeleOp`, `BlueTeleOp`, `RedOdoTest`, `BlueOdoTest`, `OdoAimTest`, `HoodTest` (hood = backspin ramp, `HOOD_*` and `SHOT_TABLE` in `RobotConfig.java`) |
 | `rampServo`, `rampServo2` | `FlowerRamp.java` (rampServo2 is reversed so the two turn opposite ways; the TeleOps and autos use it) |
-| `Webcam` | `HiveTags.java` (`RedTeleOp`, `BlueTeleOp`, `OdoAimTest`, AprilTag Testing Red/Blue). Red and Blue TeleOp still run without it |
+| `Webcam` | `HiveTags.java` (`RedTeleOp`, `BlueTeleOp`, `RedOdoTest`, `BlueOdoTest`, `OdoAimTest`, AprilTag Testing Red/Blue). Red and Blue TeleOp and their Odo Tests still run without it |
 
 Every OpMode in `TeamCode` asks only for names in this config, and reads them from `RobotConfig.java` (the drive motors and `pinpoint` are also named in `pedro/Constants.java`).
 

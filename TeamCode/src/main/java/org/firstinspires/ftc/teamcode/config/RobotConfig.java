@@ -26,8 +26,7 @@ public class RobotConfig {
     public static final double FAR_RED_START_X    = 64,  FAR_RED_START_Y    = 135, FAR_RED_START_HEADING_DEG    = 270;
     public static final double FAR_BLUE_START_X   = 80,  FAR_BLUE_START_Y   = 9,   FAR_BLUE_START_HEADING_DEG   = 90;
 
-    // TeleOp start. Used when no auto ran before it (practice), or when USE_AUTO_END_POSE is false.
-    public static final double TELEOP_START_X = 72, TELEOP_START_Y = 12, TELEOP_START_HEADING_DEG = 90; // TODO: match where you place the robot
+    // TeleOp starts in the corner next to our parking (FieldMap.start) when no auto ran before it, or when USE_AUTO_END_POSE is false.
     // true: TeleOp starts from wherever the auto ended (saved in the auto's stop()), so the turret aim stays right.
     public static final boolean USE_AUTO_END_POSE = true;
 
@@ -39,7 +38,7 @@ public class RobotConfig {
     }
 
     // Red / Blue TeleOp save their pose every loop. If TeleOp is started again within this many seconds (a restart during
-    // a match) it carries on from there. After that it uses TELEOP_START_*: the robot was probably moved by hand.
+    // a match) it carries on from there. After that it starts in the corner: the robot was probably moved by hand.
     public static final double TELEOP_RESUME_SECONDS = 60;
     private static Pose teleOpPose = null;
     private static long teleOpPoseNanos;
@@ -54,7 +53,7 @@ public class RobotConfig {
         return teleOpPose != null && (System.nanoTime() - teleOpPoseNanos) / 1e9 < TELEOP_RESUME_SECONDS ? teleOpPose : null;
     }
 
-    /** Forget every saved pose, so the next TeleOp starts at TELEOP_START_*. */
+    /** Forget every saved pose, so the next TeleOp starts in the corner (FieldMap.start). */
     public static void clearSavedPoses() {
         autoEndPose = null;
         teleOpPose = null;
@@ -98,12 +97,16 @@ public class RobotConfig {
     public static final double INTAKE_MOTOR_POWER = -1.0;  // 2026-12-12: +1.0 pushed balls OUT of the front intake on the new hardware. +1.0 = flip back. (Feeding motor is FEED_POWER below, it was already right.)
     public static final double FEED_POWER         = -1.0;  // feeding motor while shooting
 
-    /* ===================== BACKSPIN RAMP (turretServo, gamepad 2 bumpers) ===================== */
-    public static final double BACKSPIN_START_POS = 0.5;   // TODO measure: where it jumps on the FIRST bumper press (it is not commanded at INIT)
-    public static final double BACKSPIN_MIN_POS   = 0.0;   // TODO measure: lowest safe position
-    public static final double BACKSPIN_MAX_POS   = 1.0;   // TODO measure: highest safe position
-    public static final double BACKSPIN_SPEED     = 0.4;   // servo units per second while a bumper is held
-    public static final double BACKSPIN_UP_SIGN   = 1.0;   // +1 = right bumper raises by INCREASING position; use -1.0 if it moves the wrong way
+    /* ===================== HOOD = BACKSPIN RAMP (turretServo, gamepad 2 bumpers, auto shot) ===================== */
+    // How far the hood can move, as turretServo positions (0 to 1). Run "Hood Test" and copy its three numbers here.
+    public static final double HOOD_MIN_POS   = 0.0;   // TODO measure with Hood Test: the smallest safe position
+    public static final double HOOD_MAX_POS   = 1.0;   // TODO measure with Hood Test: the biggest safe position
+    public static final double HOOD_UP_SIGN   = 1.0;   // TODO check with Hood Test: +1 = a bigger number raises the hood, -1 = lowers it
+    public static final double HOOD_START_POS = (HOOD_MIN_POS + HOOD_MAX_POS) / 2; // where it jumps on the FIRST bumper press (it is not commanded at INIT)
+    public static final double HOOD_SPEED     = 0.4;   // servo units per second in the TeleOps
+    // Signal sent for 0 and 1. 500 to 2500 is a goBILDA servo's whole travel (about 300 degrees; the SDK's 600 to 2400 gives about 270).
+    // Measure HOOD_* and the hood numbers in SHOT_TABLE again if you change these.
+    public static final int HOOD_PULSE_MIN_US = 500, HOOD_PULSE_MAX_US = 2500;
 
     /* ===================== FLOWER RAMP (rampServo + rampServo2, gamepad 2 left trigger) ===================== */
     // Servo positions, 0 to 1. A SMALLER number is further DOWN. Find them with Ramp Test.
@@ -167,28 +170,15 @@ public class RobotConfig {
     // Logs 2026-12-27/28: 2200 to 2500 at 12 V (less on a low battery).
     // Power needed = 0.334 + 0.000275 x RPM (at 12 V). 100% in the TeleOps = this. Rerun test 1 (its K) after any shooter change.
     public static final double FLYWHEEL_MAX_RPM = 2500;
-    // NOT TESTED: the row is only the TeleOp start speed. The old {32, 2700} row was for a shooter that could reach 5000. Test shots, then fix it.
-    // TeleOp shot table: {flat distance from the flywheel shaft to the CELL opening in inches, flywheel RPM,
-    // ramp/hood position (unused for now)}. Distances in between are blended; past the first or last row the
-    // TeleOp holds that row's RPM. Fill it from shot-table.html (~/Desktop/BioBuzz-Turret).
-    // The autos pick their RPM here from their shooting spot's distance (shotRpm below). The TeleOps use the driver's
-    // D-pad percent instead, like Turret Test. With only one row every distance gets that row's RPM.
+    // Tested shots for auto shot (Red / Blue TeleOp, gamepad 2 Y): {distance in inches, flywheel RPM, hood position}.
+    // Distance = the "Distance" line on the Driver Hub (check it with a tape first). Hood = turretServo position; 0 = not measured, so
+    // the hood is left alone. To add one: dial in the speed (D-pad) and hood (bumpers) until shots score, then copy the "SHOT_TABLE row" line.
+    // Distances in between are blended, see ShotTable.java. Stay under about 2200 RPM: 1875 already takes about 85% power.
+    // Test the shots again if PIVOT_*, SHAFT_AHEAD_IN (TurretAim) or the CELL positions (FieldMap) change: the distances come from them.
+    // The autos do not use this, see AUTO_FLYWHEEL_PERCENT.
     public static final double[][] SHOT_TABLE = {
-        {32, 1875, 0},  // TODO test: flywheel shaft to CELL opening 32 in, 75% in Red TeleOp
+        // TODO no tested shots yet, so auto shot changes nothing. A row looks like this: {48.0, 2000, 0.550},
     };
-
-    /** Flywheel RPM for a flat distance (inches, flywheel shaft to CELL), blended between SHOT_TABLE rows. */
-    public static double shotRpm(double distanceIn) {
-        double[][] t = SHOT_TABLE;
-        if (distanceIn <= t[0][0]) return t[0][1];
-        for (int i = 1; i < t.length; i++) {
-            if (distanceIn <= t[i][0]) {
-                double f = (distanceIn - t[i - 1][0]) / (t[i][0] - t[i - 1][0]);
-                return t[i - 1][1] + f * (t[i][1] - t[i - 1][1]);
-            }
-        }
-        return t[t.length - 1][1]; // past the last row: hold its RPM
-    }
 
     /* ===================== DRIVER CONTROLS ===================== */
     public static final double TURN_SCALE     = 0.6;  // right stick turn speed (1.0 = full)
