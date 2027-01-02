@@ -16,8 +16,8 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 /**
  * Close Blue Dead Auto  -  drives to the parking zone and stops. No flywheel, no intake.
- * Same end point as the full auto for this side. No flywheel, no intake.
- * Place the robot at the start pose (83, 136) facing 270 degrees before INIT.
+ * It stops partly in the LOADING ZONE (PARK), about 5 in off the wall (LEAVE), where the full auto ends.
+ * Place the robot at the start pose (83, 135) facing 270 degrees before INIT.
  * Edit the points below if the robot parks in the wrong spot.
  */
 @Autonomous(name = "Close Blue Dead Auto", group = "Auto")
@@ -35,9 +35,9 @@ public class CloseBlueAlliancePark extends OpMode {
 
     /* ---------------- PATH POINTS ---------------- */
     // The robot first CURVES wide around the hive support pole, then drives straight FORWARD to the park spot.
-    static final double CURVE_CONTROL_X = 134, CURVE_CONTROL_Y = 128; // pulls the curve outward
-    static final double WAYPOINT_X = 134, WAYPOINT_Y = 90;   // where the curve ends (clear of the hive)
-    static final double PARK_X = 134, PARK_Y = 10;           // park spot (same end point as the full auto)
+    static final double CURVE_CONTROL_X = 129, CURVE_CONTROL_Y = 128; // pulls the curve outward
+    static final double WAYPOINT_X = 129, WAYPOINT_Y = 90;   // where the curve ends (clear of the hive and of the FLOWER on the wall)
+    static final double PARK_X = 132, PARK_Y = 47;           // park spot
     static final double HEADING_DEG = 270;                                  // heading is held the whole way
 
     private Follower follower;

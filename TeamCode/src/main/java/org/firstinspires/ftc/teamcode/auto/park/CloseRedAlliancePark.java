@@ -16,8 +16,8 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 /**
  * Close Red Dead Auto  -  drives to the parking zone and stops. No flywheel, no intake.
- * Same end point as the full auto for this side. No flywheel, no intake.
- * Place the robot at the start pose before INIT: (61, 8) facing 90 degrees (CLOSE_RED_START_* in RobotConfig).
+ * It stops partly in the LOADING ZONE (PARK), about 5 in off the wall (LEAVE), where the full auto ends.
+ * Place the robot at the start pose before INIT: (61, 9) facing 90 degrees (CLOSE_RED_START_* in RobotConfig).
  * Edit the points below if the robot parks in the wrong spot.
  */
 @Autonomous(name = "Close Red Dead Auto", group = "Auto")
@@ -35,9 +35,9 @@ public class CloseRedAlliancePark extends OpMode {
 
     /* ---------------- PATH POINTS ---------------- */
     // The robot first CURVES wide around the hive support pole, then drives straight FORWARD to the park spot.
-    static final double CURVE_CONTROL_X = 10, CURVE_CONTROL_Y = 16; // pulls the curve outward
-    static final double WAYPOINT_X = 10, WAYPOINT_Y = 54;   // where the curve ends (clear of the hive)
-    static final double PARK_X = 10, PARK_Y = 134;           // park spot (same end point as the full auto)
+    static final double CURVE_CONTROL_X = 15, CURVE_CONTROL_Y = 16; // pulls the curve outward
+    static final double WAYPOINT_X = 15, WAYPOINT_Y = 54;   // where the curve ends (clear of the hive and of the FLOWER on the wall)
+    static final double PARK_X = 12, PARK_Y = 97;            // park spot
     static final double HEADING_DEG = 90;                                  // heading is held the whole way
 
     private Follower follower;

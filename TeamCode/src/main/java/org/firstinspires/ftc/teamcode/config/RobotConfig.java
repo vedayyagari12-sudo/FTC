@@ -21,8 +21,9 @@ public class RobotConfig {
 
     /* ===================== STARTING POSITIONS (inches, degrees) ===================== */
     // Where the robot is placed before INIT. The full auto and the park auto for the same spot share these.
-    public static final double CLOSE_RED_START_X  = 61,  CLOSE_RED_START_Y  = 8,   CLOSE_RED_START_HEADING_DEG  = 90;
-    public static final double CLOSE_BLUE_START_X = 83,  CLOSE_BLUE_START_Y = 136, CLOSE_BLUE_START_HEADING_DEG = 270;
+    // Close starts: back flat on the end wall, so the center is half the robot length (9 in for an 18 in robot) out.
+    public static final double CLOSE_RED_START_X  = 61,  CLOSE_RED_START_Y  = 9,   CLOSE_RED_START_HEADING_DEG  = 90;
+    public static final double CLOSE_BLUE_START_X = 83,  CLOSE_BLUE_START_Y = 135, CLOSE_BLUE_START_HEADING_DEG = 270;
     // Far starts: the corner next to our parking, the same spot TeleOp starts from. Red (9, 136.75) facing 0, blue (135, 7.25) facing 180.
     private static final Pose FAR_RED = FieldMap.start(TurretAim.RED), FAR_BLUE = FieldMap.start(TurretAim.BLUE);
     public static final double FAR_RED_START_X  = FAR_RED.x(),  FAR_RED_START_Y  = FAR_RED.y(),  FAR_RED_START_HEADING_DEG  = Math.toDegrees(FAR_RED.heading());
