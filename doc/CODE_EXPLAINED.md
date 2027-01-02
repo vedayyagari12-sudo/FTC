@@ -56,15 +56,15 @@ All autos, `FieldMap`, `TurretAim` and `ExpirAuto` use the Pedro Pathing 3 frame
 
 - Origin at the bottom-left corner of the 144 x 144 in field. Audience wall `y = 0`, far wall `y = 144`, red wall `x = 0`, blue wall `x = 144`.
 - Heading in degrees counter-clockwise from +x: 0 faces the blue wall, 90 faces away from the audience, 180 the red wall, 270 the audience.
-- Red is blue turned 180 degrees about the field center: `x -> 144 - x`, `y -> 144 - y`, heading + 180. Close Blue starts at (83, 136), Close Red at (61, 8).
+- Red is blue turned 180 degrees about the field center: `x -> 144 - x`, `y -> 144 - y`, heading + 180. Close Blue starts at (83, 135), Close Red at (61, 9).
 - The robot is 14.5 in wide (front and back) and 18 in long (sides). Its center is 9 in from a wall it backs into, and 7.25 in from a wall along its side.
 
 ![Field map in inches](field-map.svg)
 
 | `FieldMap.java` | Red | Blue |
 |---|---|---|
-| TeleOp start, the corner next to parking | (9, 136.75), heading 0 | (135, 7.25), heading 180 |
-| End, parked in the middle of the LOADING ZONE | (9, 108), heading 0 | (135, 36), heading 180 |
+| TeleOp and Far auto start, the corner next to parking | (9, 136.75), heading 0 | (135, 7.25), heading 180 |
+| End of TeleOp, parked in the middle of the LOADING ZONE | (9, 108), heading 0 | (135, 36), heading 180 |
 | LOADING ZONE | x 0 to 11, y 96.4 to 119.8 | x 133 to 144, y 24.3 to 47.7 |
 | CELL on the audience half | (59.25, 55.5) | (84.75, 55.5) |
 | CELL on the far half | (59.25, 88.5) | (84.75, 88.5) |
@@ -79,7 +79,7 @@ The HIVE (BIOBUZZ Competition Manual TU06, section 9): one structure in the midd
 
 | File | What is in it |
 |---|---|
-| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot), hardware names, intake power (`INTAKE_MOTOR_POWER` -1.0), blocker positions (`BLOCKER_OPEN_POS` 0, `BLOCKER_CLOSED_POS` 0.5), light and ball color sensors (`RGB_*`, `*_YELLOW_*`), turret motor (`TURRET_STICK_MIN_POWER` 0.10, `TURRET_STICK_MAX_POWER` 0.45, `TURRET_STICK_DEADZONE` 0.15, `TURRET_MAX_LEFT_DEG` 80, `TURRET_MAX_RIGHT_DEG` 80, `TURRET_DIRECTION` -1), backspin ramp (`HOOD_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
+| `RobotConfig.java` | Start pose for each auto spot (`CLOSE_RED_START_X/Y/HEADING_DEG` and so on, shared by the full and park auto for that spot; the Far ones come from `FieldMap.start`), hardware names, intake power (`INTAKE_MOTOR_POWER` -1.0), blocker positions (`BLOCKER_OPEN_POS` 0, `BLOCKER_CLOSED_POS` 0.5), light and ball color sensors (`RGB_*`, `*_YELLOW_*`), turret motor (`TURRET_STICK_MIN_POWER` 0.10, `TURRET_STICK_MAX_POWER` 0.45, `TURRET_STICK_DEADZONE` 0.15, `TURRET_MAX_LEFT_DEG` 80, `TURRET_MAX_RIGHT_DEG` 80, `TURRET_DIRECTION` -1), backspin ramp (`HOOD_*`), flywheel (`FLYWHEEL_P/I/D/F`, `FLYWHEEL_MAX_RPM` 2500), `AUTO_FLYWHEEL_PERCENT` (75, so autos shoot at 1875 motor RPM), rev-up wait, shot table. |
 | `FlowerRamp.java` | Ramp `SPEED` and servo ranges. The floor and top are in `RobotConfig.java`: `FLOWER_RAMP_DOWN_POS`, `FLOWER_RAMP_UP_POS` (`EXPIR_RAMP_*` for the expir autos). Spots saved by Ramp Test on the hub override the first two. |
 | `TurretGuard.java` | Stops the turret at its limits, or if its encoder is not counting (a turret that does not move at low power first gets a push at 0.2), and slows it as it gets close to a limit, in every OpMode that turns it except Turret Test (limits only). The limits are `TURRET_MAX_LEFT_DEG` 80 and `TURRET_MAX_RIGHT_DEG` 80 in `RobotConfig.java`. |
 | `FieldMap.java` | The field in inches: HIVE and CELL positions, the halfway line, FLOWERS, the robot's size, and the TeleOp start corner and parking spot of each alliance. |
@@ -102,7 +102,7 @@ Path points and per-path waits stay in each auto.
 
 ## 6. Autonomous OpModes
 
-All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (75% of 2500 = 1875 motor RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s.
+All shooting autos spin the flywheel to `AUTO_FLYWHEEL_PERCENT` (75% of 2500 = 1875 motor RPM), held by `FlywheelPIDF`. At each flower they wait for the ramp to be down, drive 5 in forward into the flower, intake 2 s and back out 5 in (the ramp lands about 3 in short of the flower). They end with 3 in back and 3 in left, each move limited to 1 s. Every full and dead auto ends partly in our LOADING ZONE (PARK points) and off the wall (LEAVE points).
 
 The four full autos shoot for `AUTO_SHOOT_MS` (4.5 s, blocker open and intake on), and every drive has a time limit (`AUTO_DRIVE_*`), so a blocked robot moves on.
 
@@ -110,13 +110,13 @@ The four full autos shoot for `AUTO_SHOOT_MS` (4.5 s, blocker open and intake on
 
 Hand-written state machines in `loop()`.
 
-**Close** (start (83, 136) facing 270 for blue): rev the flywheel (at least 0.8 s, at most 3 s) -> Path 1 to (83, 110) -> shoot 4.5 s -> Path 2 to the flower (133, 68.2), turning to face the blue wall -> 2 in left, wait for the ramp, reach in, intake, back out -> Path 3 to (134, 10) -> back up 3 in -> 3 in left. Near the corner both end moves push into walls; the 1 s limit stops them.
+**Close** (start (83, 135) facing 270 for blue): rev the flywheel (at least 0.8 s, at most 3 s) -> Path 1 to (83, 110) -> shoot 4.5 s -> Path 2 curves around the HIVE to (130.5, 94), turning to face the blue wall -> slide 2 in left onto the flower's middle line (y 96, from `FieldMap.FLOWERS`), wait for the ramp, reach in, intake, back out -> Path 3 to (128, 50), turning around once it is clear of the flower -> back up 3 in -> 3 in left, ending near (131, 47).
 
-**Far** (start (80, 9) facing 90 for blue): wait 5 s for the partner -> rev -> Path 1 to (87, 31) -> shoot 4.5 s -> Path 2 to the flower (94.3, 10.2) -> reach in, intake, back out -> Path 3 back to (87, 31) -> shoot 4.5 s -> Path 4 to (134, 18.9) -> 3 in back, 3 in left. Path 4 starts by 26 s (`PARK_BY_S`), even if the second shot is not finished.
+**Far** (start in the corner next to parking, like TeleOp: (135, 7.25) facing 180 for blue): wait 5 s for the partner -> rev -> Path 1 to (87, 31), turning right to face the HIVE -> shoot 4.5 s -> Path 2 to the flower (94.3, 10.2) -> reach in, intake, back out -> Path 3 back to (87, 31) -> shoot 4.5 s -> Path 4 to (132, 31.7) -> 3 in back, 3 in left. Path 4 starts by 26 s (`PARK_BY_S`), even if the second shot is not finished.
 
 ### 6.2 Park-only autos
 
-- `Close/Far Red/Blue Dead Auto` (`*AlliancePark.java`): follow one or two paths to the park spot and stop. No mechanisms.
+- `Close/Far Red/Blue Dead Auto` (`*AlliancePark.java`): follow one or two paths to the park spot and stop. No mechanisms. Same start spots as the full autos. Close drives along our wall, past the flower, to (12, 97) for red; Far slides sideways out of the corner to (13, 108).
 - `Red Auto Dead` / `Blue Auto Dead`: drive 46 in straight ahead from wherever the robot is placed, then stop. They clear `autoEndPose`, so TeleOp starts in the corner (`FieldMap.start`).
 
 ### 6.3 Experimental "(expir)" autos
