@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
-import static org.firstinspires.ftc.teamcode.auto.expir.ExpirAuto.turn;
 import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 
@@ -29,7 +28,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Path (field coordinates in inches, headings in degrees):
  *   Start   (61, 9)  heading 90
  *   Path 1  -> (61, 34)   heading 90 -> 90   shoot for AUTO_SHOOT_MS
- *   Path 2  -> (13.5, 50)   heading 90 -> 180     curves around the HIVE to the red wall's FLOWER (y 48, where the 2 in left move ends)
+ *   Path 2  -> (22, 50)   heading 90 -> 180     curves around the HIVE to the red wall's FLOWER (y 48, where the 2 in left move ends)
  *   Path 3  -> (16, 94) heading 180 -> 0     wait 200 ms after
  *   Then 3 in back and 3 in left: ends at (13, 97), partly in the LOADING ZONE (PARK) and off the wall (LEAVE).
  *
@@ -62,7 +61,7 @@ public class CloseRedAlliance1 extends OpMode {
     // Path 2
     static final double FLOWER_Y = FieldMap.FLOWERS[3][1]; // middle of the red wall's FLOWER (48)
     static final double FLOWER_LEFT_IN = 2;     // stop this far beside it, then slide left onto it
-    static final double P2_X = 13.5, P2_Y = FLOWER_Y + FLOWER_LEFT_IN;
+    static final double P2_X = FLOWER_STOP_IN, P2_Y = FLOWER_Y + FLOWER_LEFT_IN; // (22, 50)
     static final double P2_CURVE_X = 39, P2_CURVE_Y = 24; // pulls the path away from the HIVE
     static final double P2_START_DEG = 90, P2_END_DEG = 180;
     // Path 3
@@ -141,8 +140,7 @@ public class CloseRedAlliance1 extends OpMode {
         paths = new Path[] {
                 line(start, p1).linear(Math.toRadians(P1_START_DEG), Math.toRadians(P1_END_DEG)),
                 curve(p1, new Pose(P2_CURVE_X, P2_CURVE_Y), p2).linear(Math.toRadians(P2_START_DEG), Math.toRadians(P2_END_DEG)),
-                // turn around only between 30% and 90% of the way, clear of the FLOWER
-                line(p2, p3).heading(turn(Math.toRadians(P3_START_DEG), Math.toRadians(P3_END_DEG), 0.3, 0.9))
+                line(p2, p3).linear(Math.toRadians(P3_START_DEG), Math.toRadians(P3_END_DEG))
         };
 
         telemetry.addLine("Close Red Alliance 1 ready.");

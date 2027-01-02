@@ -397,7 +397,7 @@ public abstract class ExpirAuto extends OpMode {
     }
 
     /** Heading plan for a drive: keep h0 until `from`, turn the short way to h1 until `by`, then keep h1. */
-    public static Interpolator turn(double h0, double h1, double from, double by) {
+    static Interpolator turn(double h0, double h1, double from, double by) {
         PiecewiseInterpolator p = Interpolator.piecewise();
         if (from > 0) p.until(from, Interpolator.constant(h0));
         p.until(by, Interpolator.linear(h0, h1));

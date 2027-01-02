@@ -27,7 +27,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Path (field inches):
  *   Start   (135, 7.25), the corner next to our parking, heading 180 (same as TeleOp: FieldMap.start)
  *   Path 1  -> (87, 31)      turning right to face the HIVE, then shoot for AUTO_SHOOT_MS
- *   Path 2  -> (94.3, 10.2)  intake 3 s
+ *   Path 2  -> (96, 22)      turning around to face the FLOWER, intake
  *   Path 3  -> (87, 31)      shoot for AUTO_SHOOT_MS
  *   Path 4  -> (132, 31.7), partly in the LOADING ZONE (PARK) and off the wall (LEAVE)
  *
@@ -55,7 +55,7 @@ public class FarBlueAlliance1 extends OpMode {
 
     /* ---------------- PATH POINTS ---------------- */
     static final double P1_X = 87,    P1_Y = 31;
-    static final double P2_X = 94.3,  P2_Y = 10.2;
+    static final double P2_X = FieldMap.FLOWERS[2][0], P2_Y = FLOWER_STOP_IN;                 // (96, 22), in front of the audience wall's FLOWER
     static final double P3_X = 87,    P3_Y = 31;
     static final double P4_X = 132,   P4_Y = 31.7;   // in the LOADING ZONE, off the wall
 

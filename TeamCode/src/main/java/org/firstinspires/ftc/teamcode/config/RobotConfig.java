@@ -143,6 +143,12 @@ public class RobotConfig {
     public static final double EXPIR_RAMP_DOWN_POS  = 0.43;  // while intaking
     public static final double EXPIR_RAMP_UP_POS    = 0.92;  // the rest of the time
 
+    // How far the lowered ramp sticks out past the robot's front. A GUESS: lower it (Ramp Test), measure, and change this.
+    public static final double FLOWER_RAMP_OUT_IN = 5;
+    // The full autos stop with the robot's center this far from the FLOWER's wall (22 in). The ramp then drops in the open, 3 in short
+    // of the FLOWER, and the robot reaches in. Closer than this, the ramp comes down on the FLOWER.
+    public static final double FLOWER_STOP_IN = FieldMap.ROBOT_LENGTH_IN / 2 + FLOWER_RAMP_OUT_IN + 3 + FieldMap.FLOWER_DEPTH_IN;
+
     /* ===================== FLYWHEEL ===================== */
     public static final double FLYWHEEL_DIRECTION     = -1.0;  // 2026-12-28: spun backwards with 1.0 while RPM read positive (1.0 was right 2026-12-12). 1.0 = FORWARD, -1.0 = REVERSE
     // Flywheel (2026-12-12): goBILDA 72 mm, 15A durometer compliant wheel, belt-driven 1:1 from the motor, so wheel RPM =

@@ -39,6 +39,7 @@ public class FieldMap {
 
     /* ---------------- FLOWERS: the middle of each ball hole, about 2.5 in from its wall ---------------- */
     public static final double[][] FLOWERS = {{48, 141.5}, {141.5, 96}, {96, 2.5}, {2.5, 48}}; // far, blue, audience, red wall
+    public static final double FLOWER_DEPTH_IN = 5; // how far a FLOWER sticks out from its wall (manual drawings)
 
     /* ---------------- ROBOT ---------------- */
     public static final double ROBOT_WIDTH_IN  = 14.5;  // front and back. Count anything that sticks out and touches the wall first
