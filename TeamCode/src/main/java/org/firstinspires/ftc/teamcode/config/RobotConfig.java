@@ -69,6 +69,22 @@ public class RobotConfig {
     /* ===================== RGB LIGHT ===================== */
     public static final double RGB_INTERVAL_SEC = 3.0;   // seconds each color stays on
 
+    public static final double RGB_RED   = 0.277;        // shown while gamepad 2 X is held
+    public static final double RGB_GREEN = 0.500;        // shown when the robot is full
+
+    /* ===================== BALL COLOR SENSORS (full = both see yellow) ===================== */
+    public static final String TOP_COLOR_NAME    = "topcolor";     // REV Color Sensor V3, I2C port 0
+    public static final String BOTTOM_COLOR_NAME = "bottomcolor";  // I2C port 1
+    // Starting guesses: tune them with the hue / sat / light numbers on the Driver Hub, with and without a ball.
+    public static final double TOP_YELLOW_MIN_HUE    = 60;
+    public static final double TOP_YELLOW_MAX_HUE    = 100;
+    public static final double BOTTOM_YELLOW_MIN_HUE = 40;
+    public static final double BOTTOM_YELLOW_MAX_HUE = 85;
+    public static final double YELLOW_MIN_SAT        = 0.45;  // 0 to 1; white and gray things are low
+    public static final double YELLOW_MIN_LIGHT      = 0.005; // strongest of red/green/blue; below this nothing is there
+    public static final float  COLOR_GAIN            = 4;
+    public static final double FULL_CONFIRM_SEC      = 0.3;   // both must see yellow this long
+
     /* ===================== BLOCKER (blockerservo, gamepad 2 right trigger) ===================== */
     public static final double BLOCKER_OPEN_POS   = 0.0;   // while shooting: balls can pass
     public static final double BLOCKER_CLOSED_POS = 0.5;   // centered, blocking the balls (INIT and whenever not shooting)

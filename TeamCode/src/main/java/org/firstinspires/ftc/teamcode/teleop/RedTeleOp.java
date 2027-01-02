@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop;
 
 import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
 
+import org.firstinspires.ftc.teamcode.subsystems.BallSensors;
 import org.firstinspires.ftc.teamcode.subsystems.RgbLight;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -48,7 +49,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 @TeleOp(name = "Red TeleOp")
 public class RedTeleOp extends OpMode {
 
-    private RgbLight rgbLight;   // color changes every 3 seconds
+    private RgbLight rgbLight;   // color changes every 3 seconds; green = full, red = X held
+    private BallSensors balls;   // top and bottom color sensors
 
     // Same steps and start as Turret Test, but starting at 75% = 1875 RPM, the same as the autos.
     static final int START_PERCENT = 75;
@@ -84,6 +86,7 @@ public class RedTeleOp extends OpMode {
     @Override
     public void init() {
         rgbLight = new RgbLight(hardwareMap);
+        balls = new BallSensors(hardwareMap);
         IntakeMotor  = hardwareMap.dcMotor.get(INTAKE_MOTOR_NAME);
         IntakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -203,7 +206,13 @@ public class RedTeleOp extends OpMode {
         boolean feeding = gamepad2.right_trigger > TRIGGER_THRESHOLD;
         boolean reverse = gamepad2.x; // unjam: everything backwards while held
         blockerServo.setPosition(feeding && !reverse ? BLOCKER_OPEN_POS : BLOCKER_CLOSED_POS);
-        if (reverse) runIntakeReverse(); else if (intakeOn || feeding) runIntake(); else stopIntake();
+        balls.update();
+        boolean full = balls.isFull();
+        // Full stops the intake even if B turned it on. The trigger still runs it, because the same motor feeds shots.
+        boolean intaking = !reverse && (feeding || (intakeOn && !full));
+        if (reverse) runIntakeReverse(); else if (intaking) runIntake(); else stopIntake();
+        if (reverse) rgbLight.hold(RGB_RED); else if (full) rgbLight.hold(RGB_GREEN); else rgbLight.release();
+        rgbLight.update();
 
         /* -------- STOP EVERYTHING (gamepad2 BACK) -------- */
         if (gamepad2.back) {
@@ -220,7 +229,8 @@ public class RedTeleOp extends OpMode {
         telemetry.addData("Flywheel", flywheelOn ? "ON" : "OFF");
         telemetry.addData("Flywheel speed", "%d%% = %.0f RPM target, %.0f actual%s", flywheelPercent, targetRpm, currentRpm,
                 atSpeed ? "  AT SPEED" : "");
-        telemetry.addData("Intake", (intakeOn || feeding) ? "ON" : "OFF");
+        telemetry.addData("Intake", reverse ? "REVERSE" : intaking ? "ON" : full && intakeOn ? "OFF (full)" : "OFF");
+        balls.addTelemetry(telemetry);
         telemetry.addData("Blocker", feeding && !reverse ? "OPEN" : "CLOSED");
         telemetry.addData("Ramp", ramp.status());
         // For checking odometry against a tape measure; the RPM does not use it.

@@ -16,21 +16,32 @@ public class RgbLight {
 
     private final Servo light;
     private final long startNanos = System.nanoTime();
-    private int shown = -1;
+    private double shown = -1;
+    private double held = -1;   // -1 = cycle through the colors
 
     public RgbLight(HardwareMap hardwareMap) {
         light = hardwareMap.tryGet(Servo.class, RGB_LIGHT_NAME);
         update();
     }
 
+    /** Stay on one color until release() is called. */
+    public void hold(double position) {
+        held = position;
+    }
+
+    /** Go back to cycling through the colors. */
+    public void release() {
+        held = -1;
+    }
+
     /** Call this every loop. */
     public void update() {
         if (light == null) return;
         double seconds = (System.nanoTime() - startNanos) / 1e9;
-        int color = (int) (seconds / RGB_INTERVAL_SEC) % COLORS.length;
-        if (color != shown) {
-            light.setPosition(COLORS[color]);
-            shown = color;
+        double position = held >= 0 ? held : COLORS[(int) (seconds / RGB_INTERVAL_SEC) % COLORS.length];
+        if (position != shown) {
+            light.setPosition(position);
+            shown = position;
         }
     }
 }
