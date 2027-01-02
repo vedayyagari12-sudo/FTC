@@ -10,13 +10,14 @@ import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+import org.firstinspires.ftc.teamcode.config.FieldMap;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.TurretMotor;
 
 /**
  * Far Blue Dead Auto  -  drives to the parking zone and stops. No flywheel, no intake.
- * Same end point as the full auto for this side. No flywheel, no intake.
- * Place the robot at the start pose (80, 9) facing 90 degrees before INIT.
+ * Place the robot in the corner next to our parking before INIT, like TeleOp (FieldMap.start). It slides sideways into the
+ * LOADING ZONE (PARK) and stops 4 in off the wall (LEAVE).
  * Edit the points below if the robot parks in the wrong spot.
  */
 @Autonomous(name = "Far Blue Dead Auto", group = "Auto")
@@ -33,7 +34,7 @@ public class FarBlueAlliancePark extends OpMode {
     static final double START_DELAY_MS = 0;
 
     /* ---------------- PATH POINTS ---------------- */
-    static final double[] P1 = {134, 18.9, 90, 90}; // x, y, start heading, end heading
+    static final double[] P1 = {131, 36, 180, 180}; // x, y, start heading, end heading
 
     private static final double[][] POINTS = {P1};
 
@@ -63,7 +64,7 @@ public class FarBlueAlliancePark extends OpMode {
 
         telemetry.addLine("Far Blue Dead Auto ready.");
         telemetry.addData("Start pose", "(%.0f, %.0f) heading %.0f deg", START_X, START_Y, START_HEADING_DEG);
-        telemetry.addLine("Place the robot at the start pose, then press Start.");
+        telemetry.addLine(FieldMap.START_NOTE);
         telemetry.update();
     }
 

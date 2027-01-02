@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.config;
 
 import com.pedropathing.math.Pose;
 
+import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
+
 /**
  * RobotConfig - every number and name the OpModes share, in one place. Change it here and every auto and
  * TeleOp picks it up. OpModes use these through: import static org.firstinspires.ftc.teamcode.config.RobotConfig.*;
@@ -21,10 +23,10 @@ public class RobotConfig {
     // Where the robot is placed before INIT. The full auto and the park auto for the same spot share these.
     public static final double CLOSE_RED_START_X  = 61,  CLOSE_RED_START_Y  = 8,   CLOSE_RED_START_HEADING_DEG  = 90;
     public static final double CLOSE_BLUE_START_X = 83,  CLOSE_BLUE_START_Y = 136, CLOSE_BLUE_START_HEADING_DEG = 270;
-    // Far starts: robot against the wall, so its center is half the robot length (9 in for an 18 in robot) out.
-    // Were 142 / 2, which put the center inside the wall and shifted the whole auto about 7 in.
-    public static final double FAR_RED_START_X    = 64,  FAR_RED_START_Y    = 135, FAR_RED_START_HEADING_DEG    = 270;
-    public static final double FAR_BLUE_START_X   = 80,  FAR_BLUE_START_Y   = 9,   FAR_BLUE_START_HEADING_DEG   = 90;
+    // Far starts: the corner next to our parking, the same spot TeleOp starts from. Red (9, 136.75) facing 0, blue (135, 7.25) facing 180.
+    private static final Pose FAR_RED = FieldMap.start(TurretAim.RED), FAR_BLUE = FieldMap.start(TurretAim.BLUE);
+    public static final double FAR_RED_START_X  = FAR_RED.x(),  FAR_RED_START_Y  = FAR_RED.y(),  FAR_RED_START_HEADING_DEG  = Math.toDegrees(FAR_RED.heading());
+    public static final double FAR_BLUE_START_X = FAR_BLUE.x(), FAR_BLUE_START_Y = FAR_BLUE.y(), FAR_BLUE_START_HEADING_DEG = Math.toDegrees(FAR_BLUE.heading());
 
     // TeleOp starts in the corner next to our parking (FieldMap.start) when no auto ran before it, or when USE_AUTO_END_POSE is false.
     // true: TeleOp starts from wherever the auto ended (saved in the auto's stop()), so the turret aim stays right.

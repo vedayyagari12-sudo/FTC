@@ -160,7 +160,7 @@ public class RedTeleOp extends OpMode {
         follower.setPose(start);
         startNote = String.format("%s: x %.1f  y %.1f  heading %.0f deg", fromAuto ? "from auto" : resumed != null ? "TeleOp restarted" : "default start",
                 start.x(), start.y(), Math.toDegrees(start.heading()));
-        if (!fromAuto && resumed == null) initNote = "Put the robot in the corner next to our parking: BACK flat on our own wall, LEFT side flat on the end wall.";
+        if (!fromAuto && resumed == null) initNote = FieldMap.START_NOTE;
 
         try {
             tags = new HiveTags(hardwareMap);

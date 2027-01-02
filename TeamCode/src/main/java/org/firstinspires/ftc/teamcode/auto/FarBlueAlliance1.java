@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.config.FieldMap;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.FlywheelPIDF;
 import org.firstinspires.ftc.teamcode.subsystems.TurretAim;
@@ -24,17 +25,16 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Far Blue Alliance 1  -  from far_blue_alliance_1 (1).pp (Pedro visualizer v1.5.0).
  *
  * Path (field inches):
- *   Start   (80, 9)
- *   Path 1  -> (87, 31)      shoot for AUTO_SHOOT_MS
+ *   Start   (135, 7.25), the corner next to our parking, heading 180 (same as TeleOp: FieldMap.start)
+ *   Path 1  -> (87, 31)      turning right to face the HIVE, then shoot for AUTO_SHOOT_MS
  *   Path 2  -> (94.3, 10.2)  intake 3 s
  *   Path 3  -> (87, 31)      shoot for AUTO_SHOOT_MS
- *   Path 4  -> (134, 18.9) done
+ *   Path 4  -> (132, 31.7), partly in the LOADING ZONE (PARK) and off the wall (LEAVE)
  *
  * Order: wait 5 s (partner shoots first) -> flywheel revs up (robot waits) -> Path 1 -> shoot -> Path 2 -> intake (wait for the
  * ramp, 5 in forward into the flower, 2 s, 5 in back) -> Path 3 -> shoot -> Path 4 -> 3 in back -> 3 in left.
  *
- * !! HEADINGS: the screenshot did not show the start/end headings, so every path keeps the SAME heading
- * (HEADING_DEG) and the robot never spins. Change HEADING_DEG (or the per-path values) to match your .pp file.
+ * !! HEADINGS: the screenshot did not show the start/end headings. Change the per-path values below to match your .pp file.
  * !! What happens at each stop (shoot / intake) is my guess - change the times below.
  */
 @Autonomous(name = "Far Blue Alliance 1", group = "Auto")
@@ -57,7 +57,7 @@ public class FarBlueAlliance1 extends OpMode {
     static final double P1_X = 87,    P1_Y = 31;
     static final double P2_X = 94.3,  P2_Y = 10.2;
     static final double P3_X = 87,    P3_Y = 31;
-    static final double P4_X = 134,   P4_Y = 18.9;   // was 139.8: inside the blue wall, so the path never ended
+    static final double P4_X = 132,   P4_Y = 31.7;   // in the LOADING ZONE, off the wall
 
     /* ---------------- WAIT AFTER EACH PATH (milliseconds) ---------------- */
     // Path 1 = shoot, Path 2 = intake, Path 3 = shoot, Path 4 = nothing.
@@ -141,7 +141,7 @@ public class FarBlueAlliance1 extends OpMode {
 
         telemetry.addLine("Far Blue Alliance 1 ready.");
         telemetry.addData("Start pose", "(%.0f, %.0f) heading %.0f deg", START_X, START_Y, START_HEADING_DEG);
-        telemetry.addLine("Place the robot at the start pose, then press Start.");
+        telemetry.addLine(FieldMap.START_NOTE);
         telemetry.update();
     }
 
